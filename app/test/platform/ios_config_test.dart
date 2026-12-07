@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Bundle-ID nach dem Schema der übrigen Apps (com.dimjon.<app>). Muss mit
+/// Bundle-ID nach dem Schema der übrigen Apps (`com.dimjon.<app>`). Muss mit
 /// `ios_signing.bundle_identifier` in codemagic.yaml und der App-ID im
 /// Apple-Developer-Portal übereinstimmen.
 const bundleId = 'com.dimjon.xflowai';
@@ -38,20 +38,23 @@ void main() {
       codemagic = _read('../codemagic.yaml');
     });
 
-    test('Runner nutzt die Bundle-ID $bundleId in allen Build-Konfigurationen', () {
-      final ids = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);')
-          .allMatches(pbxproj)
-          .map((m) => m.group(1)!)
-          .toList();
-      expect(ids, isNotEmpty);
-      final runner = ids.where((id) => !id.endsWith('.RunnerTests')).toList();
-      expect(runner, hasLength(3), reason: 'Debug, Release, Profile');
-      expect(runner, everyElement(bundleId));
-      expect(
-        ids.where((id) => id.endsWith('.RunnerTests')),
-        everyElement('$bundleId.RunnerTests'),
-      );
-    });
+    test(
+      'Runner nutzt die Bundle-ID $bundleId in allen Build-Konfigurationen',
+      () {
+        final ids = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);')
+            .allMatches(pbxproj)
+            .map((m) => m.group(1)!)
+            .toList();
+        expect(ids, isNotEmpty);
+        final runner = ids.where((id) => !id.endsWith('.RunnerTests')).toList();
+        expect(runner, hasLength(3), reason: 'Debug, Release, Profile');
+        expect(runner, everyElement(bundleId));
+        expect(
+          ids.where((id) => id.endsWith('.RunnerTests')),
+          everyElement('$bundleId.RunnerTests'),
+        );
+      },
+    );
 
     test('codemagic.yaml signiert dieselbe Bundle-ID', () {
       expect(codemagic, contains('bundle_identifier: $bundleId'));
@@ -63,9 +66,12 @@ void main() {
       expect(text!.trim(), isNotEmpty);
     });
 
-    test('Exportkontrolle ist beantwortet, damit TestFlight-Builds nicht hängen', () {
-      expect(_plistValue(plist, 'ITSAppUsesNonExemptEncryption'), 'false');
-    });
+    test(
+      'Exportkontrolle ist beantwortet, damit TestFlight-Builds nicht hängen',
+      () {
+        expect(_plistValue(plist, 'ITSAppUsesNonExemptEncryption'), 'false');
+      },
+    );
 
     test('Anzeigename auf dem Homescreen ist "X:Flow AI"', () {
       expect(_plistValue(plist, 'CFBundleDisplayName'), 'X:Flow AI');
