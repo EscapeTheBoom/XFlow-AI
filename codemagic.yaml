@@ -11,7 +11,8 @@
 #      → das vorhandene Apple-Distribution-Zertifikat (das von MidiPadEasy).
 #   4. Codemagic → codemagic.yaml settings → Code signing identities →
 #      iOS provisioning profiles → Fetch profiles → das Profil aus (3) wählen.
-#      `ios_signing` unten findet Zertifikat + Profil über Bundle-ID und Typ.
+#      Reference name: xflowai_appstore (so referenziert `ios_signing` unten).
+#      Das Zertifikat ist das von MidiPadEasy (Reference name "MidiPad Easy").
 #   5. Codemagic → Add application → dieses Repository. Die Flutter-App liegt in
 #      app/, deshalb meldet der Scan "keine mobile App": Typ manuell setzen und
 #      codemagic.yaml verwenden, Workflow `ios-testflight`.
@@ -39,9 +40,14 @@ workflows:
       flutter: 3.47.5
       xcode: latest
       cocoapods: default
+      # Feste Referenznamen aus Code signing identities. Die Suche per
+      # distribution_type + bundle_identifier fand das hochgeladene Profil nicht
+      # ("No matching profiles found"). Beide Arten schliessen sich aus.
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.dimjon.XFlowAI
+        provisioning_profiles:
+          - xflowai_appstore
+        certificates:
+          - "MidiPad Easy"
 
     scripts:
       - name: Flutter-Pakete

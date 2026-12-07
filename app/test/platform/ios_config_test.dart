@@ -7,13 +7,18 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Bundle-ID nach dem Schema der übrigen Apps (`com.dimjon.<app>`). Muss mit
-/// `ios_signing.bundle_identifier` in codemagic.yaml und der App-ID im
-/// Apple-Developer-Portal übereinstimmen.
+/// App-ID im Apple-Developer-Portal und dem Profil [profileRef] übereinstimmen.
 const bundleId = 'com.dimjon.XFlowAI';
+
+/// Reference name des App-Store-Profils in Codemagic (Code signing identities).
+const profileRef = 'xflowai_appstore';
 
 String _read(String path) {
   final file = File(path);
-  return file.existsSync() ? file.readAsStringSync() : '';
+  // Zeilenenden vereinheitlichen: der Windows-Checkout hat CRLF, CI hat LF.
+  return file.existsSync()
+      ? file.readAsStringSync().replaceAll('\r\n', '\n')
+      : '';
 }
 
 /// Wert eines `<key>` im Info.plist (nächstes `<string>`-, `<true/>`- oder
@@ -56,8 +61,21 @@ void main() {
       },
     );
 
-    test('codemagic.yaml signiert dieselbe Bundle-ID', () {
-      expect(codemagic, contains('bundle_identifier: $bundleId'));
+    // Die Suche per bundle_identifier fand das Profil in Codemagic nicht
+    // ("No matching profiles found"), obwohl es dort hochgeladen ist. Deshalb
+    // feste Referenzen; beide Arten schließen sich laut Codemagic aus.
+    test('codemagic.yaml referenziert Profil und Zertifikat fest', () {
+      expect(
+        codemagic,
+        contains('provisioning_profiles:\n          - $profileRef'),
+      );
+      expect(
+        RegExp(r'certificates:\n\s+- \S+').hasMatch(codemagic),
+        isTrue,
+        reason: 'Zertifikat-Referenz fehlt',
+      );
+      expect(codemagic, isNot(contains('bundle_identifier:')));
+      expect(codemagic, isNot(contains('distribution_type:')));
     });
 
     test('Kamera-Begründung ist gesetzt (sonst beendet iOS die App)', () {
