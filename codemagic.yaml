@@ -1,0 +1,82 @@
+# Codemagic CI/CD: baut, signiert und lädt die iOS-App ohne Mac zu TestFlight.
+# Vorbild ist das bewährte Setup von MidiPadEasy (gleicher Apple-Account).
+#
+# EINMALIGE EINRICHTUNG (nur Schritte, die für diese App neu sind):
+#   1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers
+#      → + → App IDs → App → Bundle ID (explicit) com.dimjon.xflowai.
+#      Keine Capabilities nötig (die Kamera braucht keine).
+#   2. App Store Connect → Apps → + → Neue App: Plattform iOS, Bundle-ID aus (1),
+#      SKU z. B. xflowai. Der Name muss im App Store eindeutig sein.
+#   3. developer.apple.com → Profiles → + → App Store Connect → Bundle-ID aus (1)
+#      → das vorhandene Apple-Distribution-Zertifikat (das von MidiPadEasy).
+#   4. Codemagic → codemagic.yaml settings → Code signing identities →
+#      iOS provisioning profiles → Fetch profiles → das Profil aus (3) wählen.
+#      `ios_signing` unten findet Zertifikat + Profil über Bundle-ID und Typ.
+#   5. Codemagic → Add application → dieses Repository. Die Flutter-App liegt in
+#      app/, deshalb meldet der Scan "keine mobile App": Typ manuell setzen und
+#      codemagic.yaml verwenden, Workflow `ios-testflight`.
+#
+# Der App-Store-Connect-API-Schlüssel gilt für das ganze Team. Die vorhandene
+# Codemagic-Integration wird hier unter ihrem Namen wiederverwendet.
+#
+# Free Tier: 500 macOS-M2-Minuten/Monat (persönlicher Account), geteilt mit
+# allen anderen Apps des Accounts.
+
+workflows:
+  ios-testflight:
+    name: iOS – bauen, signieren, TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    # Die Flutter-App ist ein Unterordner, nicht die Repo-Wurzel.
+    working_directory: app
+
+    integrations:
+      # Name der bestehenden Developer-Portal-Integration in Codemagic.
+      app_store_connect: MidiPadEasy ASC Key
+
+    environment:
+      # Wie lokal und in .github/workflows/ci.yml; bei Upgrade überall mitziehen.
+      flutter: 3.47.5
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.dimjon.xflowai
+
+    scripts:
+      - name: Flutter-Pakete
+        script: flutter pub get --enforce-lockfile
+
+      - name: Tests
+        # Billig und verhindert, dass ein kaputter Stand TestFlight erreicht.
+        script: flutter test
+
+      - name: Code Signing einrichten
+        # `ios_signing` hat Zertifikat und Profil schon installiert; das hier
+        # trägt das Profil ins Xcode-Projekt ein und schreibt die Export-Optionen.
+        # Nie mit `keychain initialize` kombinieren: das ersetzt den Schlüsselbund.
+        script: xcode-project use-profiles
+
+      - name: IPA bauen
+        # Kein eigener CocoaPods-Schritt: `flutter build ipa` erzeugt die
+        # Podfile selbst. Versionsname aus pubspec.yaml, Build-Nummer aus dem
+        # fortlaufenden Codemagic-Zähler (TestFlight verlangt sie aufsteigend).
+        script: |
+          flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Nur hochladen. Interne Tester (App-Store-Connect-Nutzer in einer
+        # internen TestFlight-Gruppe) bekommen verarbeitete Builds ohne Review.
+        # `true` würde zur externen Beta-Review einreichen, die ohne ausgefüllte
+        # Testinformationen scheitert.
+        submit_to_testflight: false
+      # Keine E-Mail-Empfänger hier: das Repository ist öffentlich. Codemagic
+      # benachrichtigt den Account-Inhaber über die Build-Einstellungen.
