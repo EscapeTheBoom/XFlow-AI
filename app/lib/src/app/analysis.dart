@@ -3,9 +3,12 @@
 /// Reines Dart ohne Flutter, damit es in einem Isolate laufen kann.
 library;
 
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../solver/solver.dart';
+import '../vision/board_reader.dart';
+import '../vision/rgb_image.dart';
 
 /// Ergebnis der Auswertung eines Fotos.
 sealed class Analysis {
@@ -41,5 +44,18 @@ final class NoSolutionFound extends Analysis {
 
 /// Wertet ein Foto (JPEG/PNG-Bytes) aus.
 Analysis analyzePhoto(Uint8List bytes) {
-  throw UnimplementedError('analyzePhoto');
+  final image = decodeRgbImage(bytes);
+  if (image == null) return const PhotoUnreadable();
+  final reading = readBoard(image);
+  if (reading == null) return const BoardNotFound();
+  final given = reading.toGrid();
+  return switch (solve(given)) {
+    Unique(:final solution) => Solved(given: given, solution: solution),
+    Multiple(:final first) => Solved(given: given, solution: first),
+    NoSolution() || Invalid() => const NoSolutionFound(),
+  };
 }
+
+/// [analyzePhoto] in einem eigenen Isolate, damit die Oberfläche flüssig bleibt.
+Future<Analysis> analyzeInBackground(Uint8List bytes) =>
+    Isolate.run(() => analyzePhoto(bytes));

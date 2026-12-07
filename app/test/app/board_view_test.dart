@@ -64,6 +64,9 @@ void main() {
     addTearDown(tester.view.reset);
     await _pump(tester);
     expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byType(BoardView)).width, lessThanOrEqualTo(320));
+    expect(
+      tester.getSize(find.byType(BoardView)).width,
+      lessThanOrEqualTo(320),
+    );
   });
 }

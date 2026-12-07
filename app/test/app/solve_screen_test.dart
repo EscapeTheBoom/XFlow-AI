@@ -125,8 +125,7 @@ void main() {
     expect(received, same(_photo));
     // Während der Auswertung: Fortschritt, kein zweiter Auslöser.
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.tap(find.byKey(_shutter), warnIfMissed: false);
-    await tester.pump();
+    expect(find.byKey(_shutter), findsNothing);
     expect(camera.captures, 1);
 
     pending.complete(const Solved(given: _given, solution: _solution));
@@ -156,7 +155,11 @@ void main() {
   });
 
   for (final (name, analysis, text) in [
-    ('Rahmen nicht gefunden', () => const BoardNotFound(), Strings.boardNotFound),
+    (
+      'Rahmen nicht gefunden',
+      () => const BoardNotFound(),
+      Strings.boardNotFound,
+    ),
     ('keine Lösung', () => const NoSolutionFound(), Strings.noSolution),
     ('Foto unlesbar', () => const PhotoUnreadable(), Strings.photoUnreadable),
   ]) {

@@ -6,8 +6,7 @@ abstract final class Strings {
   static const solution = 'Lösung';
   static const boardNotFound =
       'Kein Spielfeld erkannt. Bitte das ganze Brett ins Bild nehmen.';
-  static const noSolution =
-      'Keine Lösung gefunden. Bitte neu aufnehmen.';
+  static const noSolution = 'Keine Lösung gefunden. Bitte neu aufnehmen.';
   static const photoUnreadable = 'Foto konnte nicht gelesen werden.';
   static const cameraDenied =
       'Kein Kamerazugriff. Bitte in den Einstellungen erlauben.';

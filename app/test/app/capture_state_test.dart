@@ -23,13 +23,16 @@ void main() {
       expect(reduce(const Starting(), const CameraStarted()), isA<Live>());
     });
 
-    test('Starting + CameraFailed -> CameraUnavailable (denied übernommen)', () {
-      final s = reduce(const Starting(), const CameraFailed(denied: true));
-      expect(s, isA<CameraUnavailable>());
-      expect((s as CameraUnavailable).denied, isTrue);
-      final t = reduce(const Starting(), const CameraFailed(denied: false));
-      expect((t as CameraUnavailable).denied, isFalse);
-    });
+    test(
+      'Starting + CameraFailed -> CameraUnavailable (denied übernommen)',
+      () {
+        final s = reduce(const Starting(), const CameraFailed(denied: true));
+        expect(s, isA<CameraUnavailable>());
+        expect((s as CameraUnavailable).denied, isTrue);
+        final t = reduce(const Starting(), const CameraFailed(denied: false));
+        expect((t as CameraUnavailable).denied, isFalse);
+      },
+    );
   });
 
   group('Aufnahme', () {
@@ -49,17 +52,17 @@ void main() {
     });
 
     test('ShowingResult + Retake -> Live', () {
-      expect(
-        reduce(const ShowingResult(_solved), const Retake()),
-        isA<Live>(),
-      );
+      expect(reduce(const ShowingResult(_solved), const Retake()), isA<Live>());
     });
   });
 
   group('ungültige Übergänge ändern nichts', () {
     // Fabriken statt fertiger Zustände, damit nichts beim Sammeln läuft.
     final cases = <String, (CaptureState Function(), CaptureAction)>{
-      'Auslöser während Auswertung': (() => const Busy(), const ShutterPressed()),
+      'Auslöser während Auswertung': (
+        () => const Busy(),
+        const ShutterPressed(),
+      ),
       'Auslöser beim Start': (() => const Starting(), const ShutterPressed()),
       'Auslöser auf Ergebnis': (
         () => const ShowingResult(_solved),

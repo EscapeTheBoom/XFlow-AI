@@ -60,6 +60,15 @@ final class Retake extends CaptureAction {
   const Retake();
 }
 
-CaptureState reduce(CaptureState state, CaptureAction action) {
-  throw UnimplementedError('reduce');
-}
+/// Ungültige Übergänge liefern denselben Zustand zurück.
+CaptureState reduce(CaptureState state, CaptureAction action) =>
+    switch ((state, action)) {
+      (Starting(), CameraStarted()) => const Live(),
+      (Starting(), CameraFailed(:final denied)) => CameraUnavailable(
+        denied: denied,
+      ),
+      (Live(), ShutterPressed()) => const Busy(),
+      (Busy(), AnalysisDone(:final analysis)) => ShowingResult(analysis),
+      (ShowingResult(), Retake()) => const Live(),
+      _ => state,
+    };

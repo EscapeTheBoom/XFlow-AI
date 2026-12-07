@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Die Kamera fotografiert das Farb-Sudoku, um es zu lösen.</string>
 </dict>
 </plist>
