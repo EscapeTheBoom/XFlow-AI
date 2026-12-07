@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Bundle-ID nach dem Schema der übrigen Apps (`com.dimjon.<app>`). Muss mit
 /// `ios_signing.bundle_identifier` in codemagic.yaml und der App-ID im
 /// Apple-Developer-Portal übereinstimmen.
-const bundleId = 'com.dimjon.xflowai';
+const bundleId = 'com.dimjon.XFlowAI';
 
 String _read(String path) {
   final file = File(path);
