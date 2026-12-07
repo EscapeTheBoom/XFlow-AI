@@ -1,30 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:xflow_ai/main.dart';
+import 'package:xflow_ai/src/app/analysis.dart';
+import 'package:xflow_ai/src/app/photo_camera.dart';
+import 'package:xflow_ai/src/app/strings.dart';
+
+class _Camera implements PhotoCamera {
+  @override
+  Future<void> start() async {}
+
+  @override
+  Widget preview() => const SizedBox.expand();
+
+  @override
+  Future<Uint8List> capture() async => Uint8List(0);
+
+  @override
+  Future<void> dispose() async {}
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('App startet mit Auslöser', (tester) async {
+    await tester.pumpWidget(
+      XFlowApp(camera: _Camera(), analyze: (_) async => const BoardNotFound()),
+    );
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byTooltip(Strings.shutter), findsOneWidget);
   });
 }

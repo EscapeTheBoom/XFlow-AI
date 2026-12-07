@@ -1,0 +1,162 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import 'analysis.dart';
+import 'board_view.dart';
+import 'capture_state.dart';
+import 'photo_camera.dart';
+import 'strings.dart';
+
+typedef Analyzer = Future<Analysis> Function(Uint8List photo);
+
+/// Einziger Bildschirm: Vorschau, Auslöser, Lösung oder Fehler.
+class SolveScreen extends StatefulWidget {
+  const SolveScreen({super.key, required this.camera, required this.analyze});
+
+  final PhotoCamera camera;
+  final Analyzer analyze;
+
+  @override
+  State<SolveScreen> createState() => _SolveScreenState();
+}
+
+class _SolveScreenState extends State<SolveScreen> {
+  CaptureState _state = const Starting();
+
+  void _dispatch(CaptureAction action) {
+    if (!mounted) return;
+    setState(() => _state = reduce(_state, action));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _startCamera();
+  }
+
+  Future<void> _startCamera() async {
+    try {
+      await widget.camera.start();
+      _dispatch(const CameraStarted());
+    } on CameraStartException catch (e) {
+      _dispatch(CameraFailed(denied: e.denied));
+    } on Object {
+      _dispatch(const CameraFailed(denied: false));
+    }
+  }
+
+  Future<void> _shoot() async {
+    if (_state is! Live) return;
+    _dispatch(const ShutterPressed());
+    Analysis analysis;
+    try {
+      final photo = await widget.camera.capture();
+      analysis = await widget.analyze(photo);
+    } on Object {
+      analysis = const PhotoUnreadable();
+    }
+    _dispatch(AnalysisDone(analysis));
+  }
+
+  @override
+  void dispose() {
+    widget.camera.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: switch (_state) {
+          Starting() => const Center(child: CircularProgressIndicator()),
+          CameraUnavailable(:final denied) => _message(
+            denied ? Strings.cameraDenied : Strings.cameraUnavailable,
+          ),
+          Live() => _camera(busy: false),
+          Busy() => _camera(busy: true),
+          ShowingResult(analysis: final Solved solved) => _solution(solved),
+          ShowingResult(:final analysis) => _error(analysis),
+        },
+      ),
+    );
+  }
+
+  Widget _camera({required bool busy}) => Column(
+    children: [
+      Expanded(child: Center(child: widget.camera.preview())),
+      Padding(
+        padding: const EdgeInsets.all(24),
+        child: SizedBox.square(
+          dimension: 76,
+          child: busy
+              ? const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: CircularProgressIndicator(color: Colors.white),
+                )
+              : FloatingActionButton.large(
+                  key: const Key('shutter'),
+                  tooltip: Strings.shutter,
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  shape: const CircleBorder(),
+                  onPressed: _shoot,
+                  child: const Icon(Icons.camera_alt),
+                ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _solution(Solved solved) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        const Text(
+          Strings.solution,
+          style: TextStyle(color: Colors.white, fontSize: 24),
+        ),
+        const SizedBox(height: 24),
+        Expanded(
+          child: Center(
+            child: BoardView(given: solved.given, solution: solved.solution),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _retakeButton(),
+      ],
+    ),
+  );
+
+  Widget _error(Analysis analysis) => _message(switch (analysis) {
+    BoardNotFound() => Strings.boardNotFound,
+    NoSolutionFound() => Strings.noSolution,
+    PhotoUnreadable() || Solved() => Strings.photoUnreadable,
+  }, withRetake: true);
+
+  Widget _message(String text, {bool withRetake = false}) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 18),
+          ),
+          if (withRetake) ...[const SizedBox(height: 24), _retakeButton()],
+        ],
+      ),
+    ),
+  );
+
+  Widget _retakeButton() => FilledButton.icon(
+    key: const Key('retake'),
+    onPressed: () => _dispatch(const Retake()),
+    icon: const Icon(Icons.camera_alt),
+    label: const Text(Strings.retake),
+  );
+}

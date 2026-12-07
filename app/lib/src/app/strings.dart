@@ -1,0 +1,14 @@
+/// Alle Texte der Oberfläche (Tests importieren sie, statt sie zu wiederholen).
+abstract final class Strings {
+  static const appTitle = 'X:Flow AI';
+  static const shutter = 'Foto aufnehmen';
+  static const retake = 'Neues Foto';
+  static const solution = 'Lösung';
+  static const boardNotFound =
+      'Kein Spielfeld erkannt. Bitte das ganze Brett ins Bild nehmen.';
+  static const noSolution = 'Keine Lösung gefunden. Bitte neu aufnehmen.';
+  static const photoUnreadable = 'Foto konnte nicht gelesen werden.';
+  static const cameraDenied =
+      'Kein Kamerazugriff. Bitte in den Einstellungen erlauben.';
+  static const cameraUnavailable = 'Kamera nicht verfügbar.';
+}
