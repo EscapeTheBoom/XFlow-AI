@@ -3,6 +3,7 @@ import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/app/capture_state.dart';
 
 const _solved = Solved(
+  palette: [(255, 0, 0)],
   given: [
     [0, null, null, null],
     [null, null, null, null],

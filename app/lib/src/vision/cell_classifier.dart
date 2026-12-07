@@ -34,8 +34,9 @@ final class CellReading {
     this.outlier = false,
   });
 
-  /// Erkannte Farbe, `null` = leer.
-  final StoneColor? color;
+  /// Erkannte Farbe als Index in die Farbtöne (Palette) der Klassifizierung,
+  /// `null` = leer.
+  final int? color;
 
   /// 0 (geraten) … 1 (eindeutig).
   final double confidence;
@@ -68,19 +69,21 @@ final class CellReading {
 
   @override
   String toString() =>
-      'CellReading(${color?.name ?? 'leer'}, '
+      'CellReading(${color == null ? 'leer' : 'Farbe $color'}, '
       'konf ${confidence.toStringAsFixed(2)}'
       '${outlier ? ', abweichend' : ''})';
 }
 
-/// Standard-Farbtöne der Steine (Prototypen aus dem Referenzfoto).
-final Map<StoneColor, double> defaultHues = Map.unmodifiable({
-  for (final c in StoneColor.values) c: c.hue.toDouble(),
-});
+/// Standard-Farbtöne der Steine (Prototypen aus dem Referenzfoto), in der
+/// Reihenfolge von [StoneColor].
+final List<double> defaultHues = List.unmodifiable([
+  for (final c in StoneColor.values) c.hue.toDouble(),
+]);
 
 /// Klassifiziert die Pixel einer Zelle (am besten nur ihr Inneres) gegen die
-/// Farbtöne [hues] (Standard: [defaultHues]).
-CellReading classifyCell(List<Hsv> pixels, {Map<StoneColor, double>? hues}) {
+/// Farbtöne [hues] (Standard: [defaultHues]); Ergebnis ist der Index des
+/// nächsten Farbtons.
+CellReading classifyCell(List<Hsv> pixels, {List<double>? hues}) {
   final proto = hues ?? defaultHues;
   if (pixels.isEmpty) {
     return const CellReading(color: null, confidence: 0, coloredFraction: 0);
@@ -100,15 +103,23 @@ CellReading classifyCell(List<Hsv> pixels, {Map<StoneColor, double>? hues}) {
   // Rot liegt um 0/180: obere Farbtöne nach unten falten (178 -> -2).
   final pixelHues = [for (final p in colored) p.h > 160 ? p.h - 180 : p.h];
   final hue = _median(pixelHues);
-  final ranked = [
-    ...StoneColor.values,
-  ]..sort((a, b) => (hue - proto[a]!).abs().compareTo((hue - proto[b]!).abs()));
+  final ranked = [for (var i = 0; i < proto.length; i++) i]
+    ..sort(
+      (a, b) =>
+          hueDistance(hue, proto[a]).compareTo(hueDistance(hue, proto[b])),
+    );
   final best = ranked[0];
-  final d1 = (hue - proto[best]!).abs(), d2 = (hue - proto[ranked[1]]!).abs();
-  // 0 = genau zwischen zwei Farben, 1 = genau auf dem Prototyp.
-  final margin = (d2 - d1) / (d2 + d1 + 1e-6);
+  final d1 = hueDistance(hue, proto[best]);
+  // 0 = genau zwischen zwei Farben, 1 = genau auf dem Prototyp. Bei nur einer
+  // Farbe zählt der Abstand zu einer gedachten Nachbarfarbe.
+  final d2 = ranked.length > 1
+      ? hueDistance(hue, proto[ranked[1]])
+      : minClusterGap * 2;
+  final margin = max(0.0, (d2 - d1) / (d2 + d1 + 1e-6));
   final agree =
-      pixelHues.where((h) => (h - proto[best]!).abs() < hueAgreement).length /
+      pixelHues
+          .where((h) => hueDistance(h, proto[best]) < hueAgreement)
+          .length /
       pixelHues.length;
   return CellReading(
     color: best,
@@ -123,66 +134,57 @@ CellReading classifyCell(List<Hsv> pixels, {Map<StoneColor, double>? hues}) {
 /// Mindestabstand im Farbton zwischen zwei Gruppen von Steinen.
 const double minClusterGap = 7;
 
-/// So weit darf ein kalibrierter Farbton vom Standard abweichen.
-const double maxHueShift = 15;
+/// Höchstzahl der Steinfarben.
+const int maxColors = 4;
 
-/// Passt die Farbtöne an die Aufnahme an (Weißabgleich, Überbelichtung).
+/// Abstand zweier Farbtöne auf dem Farbkreis (0..90).
+double hueDistance(num a, num b) {
+  final d = (a - b).abs() % 180;
+  return min(d, 180 - d).toDouble();
+}
+
+/// Faltet Farbtöne nahe 180 nach unten, damit Rot/Pink nicht zerfällt.
+double foldHue(num h) => h > 160 ? h - 180.0 : h.toDouble();
+
+/// Teilt die Farbtöne der Steine eines Fotos in höchstens [maxColors]
+/// Gruppen und liefert deren Mittelpunkte (Median) aufsteigend (gefaltet,
+/// siehe [foldHue]).
 ///
-/// Die Farbtöne der Steine werden in Gruppen geteilt (Lücke mindestens
-/// [minClusterGap]); die Gruppen werden in Farbtonreihenfolge Rot < Orange <
-/// Grün < Cyan den Farben zugeordnet, so dass die Summe der Abstände zum
-/// Standard minimal ist und keine Gruppe weiter als [maxHueShift] wandert.
-/// Fehlende Farben behalten ihren Standard; passt keine Zuordnung, bleibt es
-/// bei [defaultHues]. Beispiel Webcam: Orange erscheint bei 30, Grün bei 41.
-Map<StoneColor, double> calibrateHues(Iterable<CellReading> cells) {
-  final hues = [
-    for (final c in cells)
-      if (c.hue != null) c.hue!,
-  ]..sort();
-  if (hues.isEmpty) return defaultHues;
-  final clusters = <List<double>>[
-    [hues.first],
-  ];
-  for (final h in hues.skip(1)) {
-    if (h - clusters.last.last >= minClusterGap) {
-      clusters.add([h]);
-    } else {
-      clusters.last.add(h);
-    }
-  }
-  if (clusters.length > StoneColor.values.length) return defaultHues;
-  final centers = [for (final c in clusters) _medianD(c)];
+/// Gruppen trennt eine Lücke von mindestens [minClusterGap] auf dem
+/// Farbkreis; gibt es mehr als [maxColors] Gruppen, zählen nur die größten
+/// Lücken. Die Steinfarben selbst sind beliebig, nur ihre Anzahl ist begrenzt.
+List<double> groupHues(Iterable<num> hues) {
+  final sorted = [for (final h in hues) foldHue(h)]..sort();
+  if (sorted.isEmpty) return const [];
+  final n = sorted.length;
+  // Lücke i liegt hinter sorted[i] (die letzte schließt den Kreis).
+  double gap(int i) =>
+      i < n - 1 ? sorted[i + 1] - sorted[i] : sorted[0] + 180 - sorted[n - 1];
+  final byWidth = [for (var i = 0; i < n; i++) i]
+    ..sort((a, b) => gap(b).compareTo(gap(a)));
+  final wide = byWidth.where((i) => gap(i) >= minClusterGap).length;
+  final cuts = byWidth.take(wide.clamp(1, maxColors)).toList()..sort();
 
-  // Reihenfolgetreue Zuordnung Gruppe -> Farbe mit minimalen Kosten.
-  List<int>? bestPick;
-  var bestCost = double.infinity;
-  void search(List<int> pick) {
-    if (pick.length == centers.length) {
-      var cost = 0.0;
-      for (var i = 0; i < pick.length; i++) {
-        final d = (centers[i] - StoneColor.values[pick[i]].hue).abs();
-        if (d > maxHueShift) return;
-        cost += d;
-      }
-      if (cost < bestCost) {
-        bestCost = cost;
-        bestPick = [...pick];
-      }
-      return;
-    }
-    final from = pick.isEmpty ? 0 : pick.last + 1;
-    for (var k = from; k < StoneColor.values.length; k++) {
-      search([...pick, k]);
-    }
+  // Gruppen zwischen aufeinanderfolgenden Schnitten (über den Kreis).
+  final groups = <List<double>>[];
+  for (var k = 0; k < cuts.length; k++) {
+    final from = cuts[k] + 1;
+    final to = k + 1 < cuts.length ? cuts[k + 1] : cuts[0] + n;
+    groups.add([for (var i = from; i <= to; i++) sorted[i % n]]);
   }
+  final centers = [for (final g in groups) _circularMedian(g)]..sort();
+  return centers;
+}
 
-  search([]);
-  if (bestPick == null) return defaultHues;
-  return Map.unmodifiable({
-    ...defaultHues,
-    for (var i = 0; i < centers.length; i++)
-      StoneColor.values[bestPick![i]]: centers[i],
-  });
+/// Median einer Gruppe, die über die Faltgrenze reichen kann.
+double _circularMedian(List<double> group) {
+  // Liegt die Gruppe über der Grenze (-20 … 160), Werte vorn um 180 schieben.
+  final spread = group.reduce(max) - group.reduce(min);
+  final values = spread > 90
+      ? [for (final h in group) h < 0 ? h + 180 : h]
+      : [...group];
+  values.sort();
+  return foldHue(_medianD(values));
 }
 
 double _medianD(List<double> sorted) {

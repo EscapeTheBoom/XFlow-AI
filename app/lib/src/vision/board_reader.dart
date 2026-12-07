@@ -10,7 +10,11 @@ const int workEdge = 1200;
 
 /// Ergebnis der Bilderkennung.
 final class BoardReading {
-  const BoardReading({required this.cells, required this.corners});
+  const BoardReading({
+    required this.cells,
+    required this.corners,
+    required this.palette,
+  });
 
   /// 4x4 Zellen, Zeile für Zeile von oben.
   final List<List<CellReading>> cells;
@@ -18,9 +22,13 @@ final class BoardReading {
   /// Ecken der Spielfläche im Originalbild.
   final Quad corners;
 
-  /// Vorgaben für den Solver (Farbindex oder `null` für leer).
+  /// Die Steinfarben dieses Fotos (höchstens vier), sortiert nach Farbton.
+  /// Index = Farbwert im Grid.
+  final List<RgbColor> palette;
+
+  /// Vorgaben für den Solver (Index in [palette] oder `null` für leer).
   Grid toGrid() => [
-    for (final row in cells) [for (final c in row) c.color?.index],
+    for (final row in cells) [for (final c in row) c.color],
   ];
 
   /// Zellen, die der Nutzer bestätigen sollte.
@@ -62,17 +70,24 @@ BoardReading? readBoard(RgbImage image) {
   final first = [
     for (final row in samples) [for (final px in row) classifyCell(px)],
   ];
-  final hues = calibrateHues(first.expand((row) => row));
+  // Die Steinfarben dieses Fotos: Gruppen der Farbtöne.
+  final hues = groupHues([
+    for (final row in first)
+      for (final c in row)
+        if (c.hue != null) c.hue!,
+  ]);
   final cells = [
     for (final row in samples)
       [for (final px in row) classifyCell(px, hues: hues)],
   ];
+  final palette = _palette(cells, hues.length);
   _markOutliers(cells);
 
   final sx = image.width / work.width, sy = image.height / work.height;
   return BoardReading(
     cells: cells,
     corners: [for (final p in corners) (x: p.x * sx, y: p.y * sy)],
+    palette: palette,
   );
 }
 
@@ -95,7 +110,7 @@ Hsv _hsvAt(RgbImage img, Pt p) {
 /// Gleiche Farbklasse, aber deutlich andere Sättigung/Helligkeit als die
 /// übrigen (anderer Farbton eines Steins, Schatten) -> unsicher.
 void _markOutliers(List<List<CellReading>> cells) {
-  for (final color in StoneColor.values) {
+  for (var color = 0; color < maxColors; color++) {
     final peers = [
       for (var r = 0; r < size; r++)
         for (var c = 0; c < size; c++)
@@ -118,3 +133,29 @@ void _markOutliers(List<List<CellReading>> cells) {
     }
   }
 }
+
+/// Anzeigefarbe je Gruppe: Median von Farbton, Sättigung und Helligkeit der
+/// Steine dieser Gruppe.
+List<RgbColor> _palette(List<List<CellReading>> cells, int count) => [
+  for (var i = 0; i < count; i++)
+    () {
+      final members = [
+        for (final row in cells)
+          for (final c in row)
+            if (c.color == i) c,
+      ];
+      if (members.isEmpty) return (255, 255, 255);
+      double med(num Function(CellReading) f) {
+        final v = [for (final c in members) f(c).toDouble()]..sort();
+        final m = v.length ~/ 2;
+        return v.length.isOdd ? v[m] : (v[m - 1] + v[m]) / 2;
+      }
+
+      final h = med((c) => c.hue!).round() % 180; // Dart: % ist nie negativ
+      return hsvToRgb((
+        h: h,
+        s: med((c) => c.saturation!).round(),
+        v: med((c) => c.value!).round(),
+      ));
+    }(),
+];

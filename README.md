@@ -33,7 +33,7 @@ npm run typecheck
 
 ## Farberkennung (Flutter-App)
 
-`app/lib/src/vision/` liest das Raster aus einem Foto, in reinem Dart ohne OpenCV: Spielfläche als dunkles Raster im hellen Rahmen finden (Rahmenfarbe egal; Otsu-Schwelle auf der Helligkeit plus Nachbarschwellen), per Homographie entzerren, jede Zelle in ihren inneren 50 % per HSV und Chroma klassifizieren. Die Farbtöne werden je Foto kalibriert (Webcam: Orange erscheint gelblich bei Hue 30, Grün bei 41). Zellen mit geringer Konfidenz oder abweichender Sättigung/Helligkeit gegenüber Steinen gleicher Farbe werden als unsicher markiert (z. B. dunkelrote Steine, die als Rot zählen). `readBoard(image)!.toGrid()` geht direkt in `solve`.
+`app/lib/src/vision/` liest das Raster aus einem Foto, in reinem Dart ohne OpenCV: Spielfläche als dunkles Raster im hellen Rahmen finden (Rahmenfarbe egal; Otsu-Schwelle auf der Helligkeit plus Nachbarschwellen), per Homographie entzerren, jede Zelle in ihren inneren 50 % per HSV und Chroma klassifizieren. Die Steinfarben sind beliebig: Die Farbtöne der Steine werden je Foto in höchstens vier Gruppen geteilt; jede Gruppe ist ein Farbwert, die Palette liefert die Anzeigefarben. Fehlt auf einem Brett eine Farbe, übernimmt die App sie aus dem letzten Scan desselben Tages (`palette_memory.dart`, SharedPreferences); sonst zeigt sie diese Felder weiß mit grauem Fragezeichen. Zellen mit geringer Konfidenz oder abweichender Sättigung/Helligkeit gegenüber Steinen gleicher Farbe werden als unsicher markiert (z. B. dunkelrote Steine, die als Rot zählen). `readBoard(image)!.toGrid()` geht direkt in `solve`.
 
 Die Tests rendern synthetische Fotos. Ein echtes Foto lässt sich lokal prüfen, ohne es einzuchecken:
 

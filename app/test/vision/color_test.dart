@@ -27,6 +27,23 @@ void main() {
     });
   });
 
+  group('hsvToRgb ist die Umkehrung von rgbToHsv', () {
+    for (final rgb in const [
+      (255, 0, 0),
+      (40, 200, 230),
+      (165, 225, 25),
+      (150, 50, 50),
+      (128, 128, 128),
+    ]) {
+      test('$rgb', () {
+        final (r, g, b) = hsvToRgb(rgbToHsv(rgb.$1, rgb.$2, rgb.$3));
+        expect((r - rgb.$1).abs(), lessThanOrEqualTo(4));
+        expect((g - rgb.$2).abs(), lessThanOrEqualTo(4));
+        expect((b - rgb.$3).abs(), lessThanOrEqualTo(4));
+      });
+    }
+  });
+
   test('StoneColor.index ist der Farbwert im Solver (Rot 0 … Cyan 3)', () {
     expect(StoneColor.values.map((c) => c.name), [
       'red',

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xflow_ai/main.dart';
 import 'package:xflow_ai/src/app/ai_model.dart';
 import 'package:xflow_ai/src/app/analysis.dart';
+import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/strings.dart';
 
@@ -32,6 +33,7 @@ void main() {
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
         modelSelection: selection,
+        paletteStore: InMemoryPaletteStore(),
       ),
     );
     await tester.pumpAndSettle();
