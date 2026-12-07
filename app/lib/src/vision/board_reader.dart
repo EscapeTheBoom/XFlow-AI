@@ -46,16 +46,26 @@ BoardReading? readBoard(RgbImage image) {
     (x: 0, y: _warp),
   ], corners);
   const step = _warp / size;
-  final cells = [
+  // Pixel jeder Zelle einmal abtasten, dann zweimal klassifizieren: erst mit
+  // den Standard-Farbtönen, dann mit den an die Aufnahme angepassten.
+  final samples = [
     for (var r = 0; r < size; r++)
       [
         for (var c = 0; c < size; c++)
-          classifyCell([
+          [
             for (var y = ((r + .25) * step).ceil(); y < (r + .75) * step; y++)
               for (var x = ((c + .25) * step).ceil(); x < (c + .75) * step; x++)
                 _hsvAt(work, toWork.map((x: x + .5, y: y + .5))),
-          ]),
+          ],
       ],
+  ];
+  final first = [
+    for (final row in samples) [for (final px in row) classifyCell(px)],
+  ];
+  final hues = calibrateHues(first.expand((row) => row));
+  final cells = [
+    for (final row in samples)
+      [for (final px in row) classifyCell(px, hues: hues)],
   ];
   _markOutliers(cells);
 

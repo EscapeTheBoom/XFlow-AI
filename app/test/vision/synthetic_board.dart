@@ -25,7 +25,10 @@ const Rgb cyan = (40, 200, 230);
 /// Blasses Grün: gleicher Farbton wie [lime], deutlich weniger Sättigung.
 const Rgb paleLime = (170, 210, 90);
 
-const Rgb _silver = (185, 186, 190);
+const Rgb silver = (185, 186, 190);
+
+/// Gelber Kunststoffrahmen (zweite Brettvariante).
+const Rgb yellowFrame = (235, 225, 110);
 const Rgb _well = (25, 25, 28);
 const Rgb _separator = (45, 45, 47);
 const Rgb _relief = (62, 62, 64);
@@ -80,6 +83,7 @@ SyntheticPhoto renderPhoto({
   double lightFrom = 1,
   double lightTo = 1,
   bool withBoard = true,
+  Rgb frameColor = silver,
   int seed = 1,
 }) {
   final img = RgbImage.blank(width, height);
@@ -126,7 +130,7 @@ SyntheticPhoto renderPhoto({
         final p = toImage(u, v);
         final x = p.x.round(), y = p.y.round();
         if (x < 0 || y < 0 || x >= width || y >= height) continue;
-        final (r, g, b) = _boardColor(u, v, layout);
+        final (r, g, b) = _boardColor(u, v, layout, frameColor);
         img.setPixel(x, y, r, g, b);
       }
     }
@@ -152,7 +156,7 @@ SyntheticPhoto renderPhoto({
   ]);
 }
 
-Rgb _boardColor(double u, double v, List<List<Rgb?>> layout) {
+Rgb _boardColor(double u, double v, List<List<Rgb?>> layout, Rgb frame) {
   final inWell = u >= wellX0 && u <= wellX1 && v >= wellY0 && v <= wellY1;
   if (!inWell) {
     // Gravur im Kopfbereich („X:FLOW  x-flow.info“) als dunkle Balken.
@@ -161,7 +165,7 @@ Rgb _boardColor(double u, double v, List<List<Rgb?>> layout) {
         v < 0.11 &&
         ((u > 0.08 && u < 0.32) || (u > 0.5 && u < 0.92)) &&
         ((u * 40).floor() % 3 != 0);
-    return engraved ? _engraving : _silver;
+    return engraved ? _engraving : frame;
   }
   final gx0 = wellX0 + _gridMargin, gy0 = wellY0 + _gridMargin;
   final cell = (wellX1 - wellX0 - 2 * _gridMargin) / 4;

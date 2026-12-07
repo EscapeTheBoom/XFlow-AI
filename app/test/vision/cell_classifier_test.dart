@@ -49,6 +49,79 @@ void main() {
     expect(r.uncertain, isFalse);
   });
 
+  test('blasser, überbelichteter Stein (Webcam) zählt als farbig', () {
+    final r = classifyCell(pixels(hue: 30, s: 75, v: 255));
+    expect(r.isEmpty, isFalse);
+  });
+
+  test('dunkle Mulde mit Farbstich bleibt leer', () {
+    final tinted = [
+      for (var i = 0; i < 100; i++) (h: 33, s: 107, v: 54),
+      for (var i = 0; i < 100; i++) (h: 33, s: 57, v: 100),
+    ];
+    expect(classifyCell(tinted).isEmpty, isTrue);
+  });
+
+  test('kalibrierte Farbtöne: Hue 30 ist Orange, wenn Grün bei 41 liegt', () {
+    final hues = {
+      ...defaultHues,
+      StoneColor.orange: 30.0,
+      StoneColor.lime: 41.0,
+    };
+    final r = classifyCell(pixels(hue: 30), hues: hues);
+    expect(r.color, StoneColor.orange);
+    expect(r.uncertain, isFalse);
+  });
+
+  group('calibrateHues', () {
+    CellReading stone(double hue) => CellReading(
+      color: StoneColor.lime,
+      confidence: 1,
+      coloredFraction: 1,
+      hue: hue,
+    );
+    const empty = CellReading(color: null, confidence: 1, coloredFraction: 0);
+
+    test('Webcam: zwei Gruppen zwischen Rot und Cyan -> Orange und Grün', () {
+      final h = calibrateHues([
+        stone(7),
+        stone(30),
+        stone(30),
+        stone(40),
+        stone(41),
+        stone(41),
+        stone(90),
+        stone(91),
+        empty,
+      ]);
+      expect(h[StoneColor.red], 7);
+      expect(h[StoneColor.orange], 30);
+      expect(h[StoneColor.lime], closeTo(40.5, 0.6));
+      expect(h[StoneColor.cyan], closeTo(90.5, 0.6));
+    });
+
+    test('eine Gruppe bei 41 ist Grün, Orange bleibt beim Standard', () {
+      final h = calibrateHues([stone(7), stone(39), stone(44), stone(92)]);
+      expect(h[StoneColor.lime], closeTo(41.5, 1));
+      expect(h[StoneColor.orange], defaultHues[StoneColor.orange]);
+    });
+
+    test('Referenzfoto bleibt bei den Standardfarben', () {
+      final h = calibrateHues([stone(2), stone(17), stone(36), stone(93)]);
+      expect(h, defaultHues);
+    });
+
+    test('zu weit vom Standard entfernte Gruppen -> Standard', () {
+      // Zwei grüne Gruppen (36 und 46): 36 ist zu weit weg von Orange.
+      final h = calibrateHues([stone(36), stone(36), stone(46), stone(47)]);
+      expect(h, defaultHues);
+    });
+
+    test('ohne Steine -> Standard', () {
+      expect(calibrateHues([empty]), defaultHues);
+    });
+  });
+
   test('wenig Farbe (unter minColoredFraction) ist leer', () {
     final r = classifyCell(
       pixels(hue: StoneColor.cyan.hue, colored: minColoredFraction - 0.1),
