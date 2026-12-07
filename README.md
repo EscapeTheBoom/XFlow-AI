@@ -30,3 +30,13 @@ npm install
 npm test
 npm run typecheck
 ```
+
+## Farberkennung (Flutter-App)
+
+`app/lib/src/vision/` liest das Raster aus einem Foto, in reinem Dart ohne OpenCV: Spielfläche als Loch im silbernen Rahmen finden (Otsu auf der Helligkeit unbunter Pixel), per Homographie entzerren, jede Zelle in ihren inneren 50 % per HSV klassifizieren. Zellen mit geringer Konfidenz oder abweichender Sättigung/Helligkeit gegenüber Steinen gleicher Farbe werden als unsicher markiert (z. B. dunkelrote Steine, die als Rot zählen). `readBoard(image)!.toGrid()` geht direkt in `solve`.
+
+Die Tests rendern synthetische Fotos. Ein echtes Foto lässt sich lokal prüfen, ohne es einzuchecken:
+
+```powershell
+$env:XFLOW_PHOTO = 'C:\pfad\foto.jpeg'; flutter test test/vision
+```
