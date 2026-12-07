@@ -3,7 +3,7 @@
 #
 # EINMALIGE EINRICHTUNG (nur Schritte, die für diese App neu sind):
 #   1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers
-#      → + → App IDs → App → Bundle ID (explicit) com.dimjon.xflowai.
+#      → + → App IDs → App → Bundle ID (explicit) com.dimjon.XFlowAI.
 #      Keine Capabilities nötig (die Kamera braucht keine).
 #   2. App Store Connect → Apps → + → Neue App: Plattform iOS, Bundle-ID aus (1),
 #      SKU z. B. xflowai. Der Name muss im App Store eindeutig sein.
@@ -41,7 +41,7 @@ workflows:
       cocoapods: default
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.dimjon.xflowai
+        bundle_identifier: com.dimjon.XFlowAI
 
     scripts:
       - name: Flutter-Pakete
