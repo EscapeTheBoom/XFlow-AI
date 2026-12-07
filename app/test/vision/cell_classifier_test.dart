@@ -21,7 +21,7 @@ void main() {
   for (final color in StoneColor.values) {
     test('Prototyp-Farbton ${color.name} wird sicher erkannt', () {
       final r = classifyCell(pixels(hue: color.hue));
-      expect(r.color, color);
+      expect(r.color, color.index);
       expect(r.confidence, greaterThan(0.9));
       expect(r.uncertain, isFalse);
     });
@@ -29,7 +29,7 @@ void main() {
 
   test('Dunkelrot jenseits von 0 (Hue 178) zählt als Rot', () {
     final r = classifyCell(pixels(hue: 178, s: 170, v: 150));
-    expect(r.color, StoneColor.red);
+    expect(r.color, StoneColor.red.index);
     expect(r.uncertain, isFalse);
   });
 
@@ -62,63 +62,53 @@ void main() {
     expect(classifyCell(tinted).isEmpty, isTrue);
   });
 
-  test('kalibrierte Farbtöne: Hue 30 ist Orange, wenn Grün bei 41 liegt', () {
-    final hues = {
-      ...defaultHues,
-      StoneColor.orange: 30.0,
-      StoneColor.lime: 41.0,
-    };
-    final r = classifyCell(pixels(hue: 30), hues: hues);
-    expect(r.color, StoneColor.orange);
+  test(
+    'eigene Farbtöne: Hue 30 ist Gruppe 1, wenn die Gruppen bei 7/30/41 liegen',
+    () {
+      final r = classifyCell(pixels(hue: 30), hues: const [7, 30, 41]);
+      expect(r.color, 1);
+      expect(r.uncertain, isFalse);
+    },
+  );
+
+  test('nur eine Farbgruppe: sicher, wenn der Farbton passt', () {
+    final r = classifyCell(pixels(hue: 120), hues: const [120]);
+    expect(r.color, 0);
     expect(r.uncertain, isFalse);
   });
 
-  group('calibrateHues', () {
-    CellReading stone(double hue) => CellReading(
-      color: StoneColor.lime,
-      confidence: 1,
-      coloredFraction: 1,
-      hue: hue,
-    );
-    const empty = CellReading(color: null, confidence: 1, coloredFraction: 0);
-
-    test('Webcam: zwei Gruppen zwischen Rot und Cyan -> Orange und Grün', () {
-      final h = calibrateHues([
-        stone(7),
-        stone(30),
-        stone(30),
-        stone(40),
-        stone(41),
-        stone(41),
-        stone(90),
-        stone(91),
-        empty,
-      ]);
-      expect(h[StoneColor.red], 7);
-      expect(h[StoneColor.orange], 30);
-      expect(h[StoneColor.lime], closeTo(40.5, 0.6));
-      expect(h[StoneColor.cyan], closeTo(90.5, 0.6));
+  group('groupHues', () {
+    test('Standardsteine: vier Gruppen in Farbtonreihenfolge', () {
+      expect(groupHues([2, 17, 36, 93, 3, 35]), [2.5, 17, 35.5, 93]);
     });
 
-    test('eine Gruppe bei 41 ist Grün, Orange bleibt beim Standard', () {
-      final h = calibrateHues([stone(7), stone(39), stone(44), stone(92)]);
-      expect(h[StoneColor.lime], closeTo(41.5, 1));
-      expect(h[StoneColor.orange], defaultHues[StoneColor.orange]);
+    test('Webcam: Orange (30) und Grün (40) getrennt', () {
+      final g = groupHues([7, 30, 30, 40, 41, 41, 90, 91]);
+      expect(g, hasLength(4));
+      expect(g[1], 30);
+      expect(g[2], 41);
     });
 
-    test('Referenzfoto bleibt bei den Standardfarben', () {
-      final h = calibrateHues([stone(2), stone(17), stone(36), stone(93)]);
-      expect(h, defaultHues);
+    test('drei Farben -> drei Gruppen', () {
+      expect(groupHues([7, 39, 44, 41, 91, 92]), hasLength(3));
     });
 
-    test('zu weit vom Standard entfernte Gruppen -> Standard', () {
-      // Zwei grüne Gruppen (36 und 46): 36 ist zu weit weg von Orange.
-      final h = calibrateHues([stone(36), stone(36), stone(46), stone(47)]);
-      expect(h, defaultHues);
+    test('beliebige Farben: Pink, Gelb, Blau, Lila', () {
+      final g = groupHues([165, 166, 28, 27, 115, 117, 140, 141]);
+      // Pink liegt nahe 180 und zählt wie Rot vorne (negativ gefaltet).
+      expect(g, [-14.5, 27.5, 116, 140.5]);
     });
 
-    test('ohne Steine -> Standard', () {
-      expect(calibrateHues([empty]), defaultHues);
+    test('Dunkelrot (178) und Rot (2) sind eine Gruppe', () {
+      expect(groupHues([178, 2, 3, 93]), hasLength(2));
+    });
+
+    test('mehr als vier Gruppen: die nächsten werden zusammengelegt', () {
+      expect(groupHues([0, 20, 40, 60, 90, 130]), hasLength(4));
+    });
+
+    test('ohne Steine -> keine Gruppen', () {
+      expect(groupHues([]), isEmpty);
     });
   });
 
@@ -137,7 +127,7 @@ void main() {
         colored: (minColoredFraction + fullColoredFraction) / 2,
       ),
     );
-    expect(part.color, StoneColor.lime);
+    expect(part.color, StoneColor.lime.index);
     expect(part.confidence, lessThan(full.confidence));
   });
 
