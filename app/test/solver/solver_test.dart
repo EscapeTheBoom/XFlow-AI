@@ -12,11 +12,11 @@ const SolvedGrid _solved = [
 
 /// Rätsel mit 5 Vorgaben: mit Box-Regel eindeutig, ohne mehrdeutig.
 Grid _fiveGivens() => [
-      [_, _, _, 3],
-      [_, _, 0, _],
-      [_, 0, _, _],
-      [_, 2, 1, _],
-    ];
+  [_, _, _, 3],
+  [_, _, 0, _],
+  [_, 0, _, _],
+  [_, 2, 1, _],
+];
 
 Grid _empty() => List.generate(size, (_) => List<int?>.filled(size, null));
 
@@ -32,7 +32,12 @@ void _checkRules(SolvedGrid g, {bool boxes = true}) {
   if (boxes) {
     for (final br in [0, 2]) {
       for (final bc in [0, 2]) {
-        groups.add([g[br][bc], g[br][bc + 1], g[br + 1][bc], g[br + 1][bc + 1]]);
+        groups.add([
+          g[br][bc],
+          g[br][bc + 1],
+          g[br + 1][bc],
+          g[br + 1][bc + 1],
+        ]);
       }
     }
   }
@@ -88,33 +93,37 @@ void main() {
   });
 
   group('solve – Mehrdeutigkeit', () {
-    test('leeres Grid ist mehrdeutig, liefert zwei verschiedene gültige Lösungen',
-        () {
-      final res = solve(_empty());
-      expect(res, isA<Multiple>());
-      final m = res as Multiple;
-      _checkRules(m.first);
-      _checkRules(m.second);
-      expect(m.first, isNot(equals(m.second)));
-    });
+    test(
+      'leeres Grid ist mehrdeutig, liefert zwei verschiedene gültige Lösungen',
+      () {
+        final res = solve(_empty());
+        expect(res, isA<Multiple>());
+        final m = res as Multiple;
+        _checkRules(m.first);
+        _checkRules(m.second);
+        expect(m.first, isNot(equals(m.second)));
+      },
+    );
 
-    test('erkennt mehrdeutige Rätsel mit vielen Vorgaben (tauschbares Rechteck)',
-        () {
-      // 12 Vorgaben, aber Farben 0/2 in Zeilen 0,1 × Spalten 0,2 sind vertauschbar.
-      final puzzle = _copy(_solved)
-        ..[0][0] = null
-        ..[0][2] = null
-        ..[1][0] = null
-        ..[1][2] = null;
-      final res = solve(puzzle);
-      expect(res, isA<Multiple>());
-      final m = res as Multiple;
-      for (final s in [m.first, m.second]) {
-        _checkRules(s);
-        _givensKept(puzzle, s);
-      }
-      expect(countSolutions(puzzle), 2);
-    });
+    test(
+      'erkennt mehrdeutige Rätsel mit vielen Vorgaben (tauschbares Rechteck)',
+      () {
+        // 12 Vorgaben, aber Farben 0/2 in Zeilen 0,1 × Spalten 0,2 sind vertauschbar.
+        final puzzle = _copy(_solved)
+          ..[0][0] = null
+          ..[0][2] = null
+          ..[1][0] = null
+          ..[1][2] = null;
+        final res = solve(puzzle);
+        expect(res, isA<Multiple>());
+        final m = res as Multiple;
+        for (final s in [m.first, m.second]) {
+          _checkRules(s);
+          _givensKept(puzzle, s);
+        }
+        expect(countSolutions(puzzle), 2);
+      },
+    );
 
     test('findet genau 288 Lösungen im leeren 4x4 mit Boxen', () {
       expect(countSolutions(_empty()), 288);
@@ -167,11 +176,11 @@ void main() {
 
     test('meldet Box-Konflikt nur mit Box-Regel', () {
       Grid g() => [
-            [2, _, _, _],
-            [_, 2, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-          ];
+        [2, _, _, _],
+        [_, 2, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+      ];
       final res = solve(g());
       expect(res, isA<Invalid>());
       expect((res as Invalid).reason, contains('Box 0'));
@@ -191,27 +200,27 @@ void main() {
 
     final badShapes = <String, Grid Function()>{
       'zu wenige Zeilen': () => [
-            [0, 1, 2, 3],
-          ],
+        [0, 1, 2, 3],
+      ],
       'zu viele Zeilen': () => [..._empty(), List<int?>.filled(4, null)],
       'zu kurze Zeile': () => [
-            [0, 1, 2],
-            [_, _, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-          ],
+        [0, 1, 2],
+        [_, _, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+      ],
       'Farbe außerhalb 0..3': () => [
-            [4, _, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-          ],
+        [4, _, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+      ],
       'negative Farbe': () => [
-            [-1, _, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-            [_, _, _, _],
-          ],
+        [-1, _, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+        [_, _, _, _],
+      ],
     };
     badShapes.forEach((name, build) {
       test('lehnt ungültige Form ab: $name', () {
@@ -255,14 +264,17 @@ void main() {
   });
 
   group('Konsistenz über alle Lösungen', () {
-    test('jede Lösung mit genau einem entfernten Feld ist eindeutig lösbar', () {
-      for (var r = 0; r < size; r++) {
-        for (var c = 0; c < size; c++) {
-          final res = solve(_copy(_solved)..[r][c] = null);
-          expect(res, isA<Unique>(), reason: 'Feld ($r,$c)');
-          expect((res as Unique).solution, _solved);
+    test(
+      'jede Lösung mit genau einem entfernten Feld ist eindeutig lösbar',
+      () {
+        for (var r = 0; r < size; r++) {
+          for (var c = 0; c < size; c++) {
+            final res = solve(_copy(_solved)..[r][c] = null);
+            expect(res, isA<Unique>(), reason: 'Feld ($r,$c)');
+            expect((res as Unique).solution, _solved);
+          }
         }
-      }
-    });
+      },
+    );
   });
 }
