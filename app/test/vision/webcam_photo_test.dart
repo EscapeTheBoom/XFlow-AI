@@ -1,0 +1,64 @@
+/// Echte Webcam-Aufnahmen aus dem Android-Emulator: Brett in der Hand,
+/// leicht schräg, Spiegelungen, blasse Farben. Einmal gelber, einmal weißer
+/// Rahmen. Die Fotos sind auf das Brett und seine Umgebung zugeschnitten.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xflow_ai/src/app/analysis.dart';
+import 'package:xflow_ai/src/solver/solver.dart';
+import 'package:xflow_ai/src/vision/board_reader.dart';
+import 'package:xflow_ai/src/vision/rgb_image.dart';
+
+// Farbindizes wie im Solver-Grid.
+const int? _ = null;
+const r = 0, o = 1, l = 2, c = 3;
+
+const Map<String, Grid> _photos = {
+  'webcam_gelber_rahmen.png': [
+    [c, l, _, _],
+    [r, _, _, c],
+    [_, _, _, l],
+    [l, _, _, _],
+  ],
+  'webcam_weisser_rahmen.png': [
+    [c, _, _, o],
+    [o, _, c, l],
+    [l, _, _, r],
+    [_, _, l, _],
+  ],
+};
+
+void main() {
+  for (final MapEntry(key: name, value: expected) in _photos.entries) {
+    group(name, () {
+      final bytes = File('test/fixtures/$name').readAsBytesSync();
+
+      test('Raster wird korrekt erkannt', () {
+        final reading = readBoard(decodeRgbImage(bytes)!);
+        expect(reading, isNotNull, reason: 'Spielfeld nicht gefunden');
+        expect(
+          reading!.toGrid(),
+          expected,
+          reason: reading.cells.map((row) => row.join('  ')).join('\n'),
+        );
+      });
+
+      test('App liefert eine gültige Lösung', () {
+        final result = analyzePhoto(bytes);
+        expect(result, isA<Solved>());
+        final solved = result as Solved;
+        expect(solved.given, expected);
+        expect(isValidSolution(solved.solution), isTrue);
+        for (var y = 0; y < size; y++) {
+          for (var x = 0; x < size; x++) {
+            if (expected[y][x] != null) {
+              expect(solved.solution[y][x], expected[y][x]);
+            }
+          }
+        }
+      });
+    });
+  }
+}
