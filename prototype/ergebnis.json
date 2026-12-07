@@ -1,0 +1,204 @@
+{
+ "raster": [
+  [
+   "rot?",
+   "leer",
+   "leer",
+   "gruen"
+  ],
+  [
+   "gruen",
+   "leer",
+   "leer",
+   "leer"
+  ],
+  [
+   "leer",
+   "gruen",
+   "rot",
+   "leer"
+  ],
+  [
+   "orange",
+   "rot",
+   "gruen",
+   "cyan"
+  ]
+ ],
+ "zellen": [
+  {
+   "farbe": "rot",
+   "konfidenz": 0.73,
+   "hue": 4.0,
+   "sat": 140,
+   "val": 207,
+   "anteil_farbig": 1.0,
+   "unsicher": true,
+   "zeile": 0,
+   "spalte": 0,
+   "abweichend": true
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 0,
+   "spalte": 1
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 0,
+   "spalte": 2
+  },
+  {
+   "farbe": "gruen",
+   "konfidenz": 1.0,
+   "hue": 36.0,
+   "sat": 255,
+   "val": 223,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 0,
+   "spalte": 3
+  },
+  {
+   "farbe": "gruen",
+   "konfidenz": 0.89,
+   "hue": 35.0,
+   "sat": 255,
+   "val": 222,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 1,
+   "spalte": 0
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 1,
+   "spalte": 1
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 1,
+   "spalte": 2
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 1,
+   "spalte": 3
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 2,
+   "spalte": 0
+  },
+  {
+   "farbe": "gruen",
+   "konfidenz": 1.0,
+   "hue": 36.0,
+   "sat": 255,
+   "val": 222,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 2,
+   "spalte": 1
+  },
+  {
+   "farbe": "rot",
+   "konfidenz": 0.87,
+   "hue": 3.0,
+   "sat": 225,
+   "val": 212,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 2,
+   "spalte": 2
+  },
+  {
+   "farbe": "leer",
+   "konfidenz": 1.0,
+   "anteil_farbig": 0.0,
+   "unsicher": false,
+   "zeile": 2,
+   "spalte": 3
+  },
+  {
+   "farbe": "orange",
+   "konfidenz": 0.68,
+   "hue": 20.0,
+   "sat": 255,
+   "val": 255,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 3,
+   "spalte": 0
+  },
+  {
+   "farbe": "rot",
+   "konfidenz": 0.87,
+   "hue": 3.0,
+   "sat": 247,
+   "val": 200,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 3,
+   "spalte": 1
+  },
+  {
+   "farbe": "gruen",
+   "konfidenz": 1.0,
+   "hue": 36.0,
+   "sat": 255,
+   "val": 218,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 3,
+   "spalte": 2
+  },
+  {
+   "farbe": "cyan",
+   "konfidenz": 1.0,
+   "hue": 93.0,
+   "sat": 203,
+   "val": 237,
+   "anteil_farbig": 1.0,
+   "unsicher": false,
+   "zeile": 3,
+   "spalte": 3
+  }
+ ],
+ "ecken": [
+  [
+   544.2999877929688,
+   1381.0
+  ],
+  [
+   2170.60009765625,
+   1286.9000244140625
+  ],
+  [
+   2264.60009765625,
+   2926.60009765625
+  ],
+  [
+   628.2999877929688,
+   3034.10009765625
+  ]
+ ]
+}
