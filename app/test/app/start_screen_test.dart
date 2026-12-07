@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,10 +93,7 @@ void main() {
     );
     expect(field.keyboardType, TextInputType.number);
     expect(field.obscureText, isTrue);
-    expect(
-      field.inputFormatters,
-      contains(isA<FilteringTextInputFormatter>()),
-    );
+    expect(field.inputFormatters, contains(isA<FilteringTextInputFormatter>()));
   });
 
   testWidgets('OPUS mit richtigem Passwort führt zur Kamera', (tester) async {
