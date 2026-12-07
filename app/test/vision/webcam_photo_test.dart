@@ -6,6 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/solver/solver.dart';
 import 'package:xflow_ai/src/vision/board_reader.dart';
@@ -44,6 +45,19 @@ void main() {
           reason: reading.cells.map((row) => row.join('  ')).join('\n'),
         );
       });
+
+      test(
+        'auch mit schwarzen Balken ober- und unterhalb (Bildschirmfoto)',
+        () {
+          // Große schwarze Flächen verschieben die globale Helligkeitsschwelle.
+          final photo = img.decodePng(bytes)!;
+          final padded = img.Image(width: photo.width, height: photo.height * 2)
+            ..clear(img.ColorRgb8(0, 0, 0));
+          img.compositeImage(padded, photo, dstY: photo.height ~/ 4);
+          final reading = readBoard(decodeRgbImage(img.encodePng(padded))!);
+          expect(reading?.toGrid(), expected);
+        },
+      );
 
       test('App liefert eine gültige Lösung', () {
         final result = analyzePhoto(bytes);

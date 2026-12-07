@@ -46,6 +46,20 @@ void main() {
       expectCorners(findBoard(photo.image), photo.wellCorners);
     });
 
+    test('gelber Rahmen, schräg', () {
+      final photo = renderPhoto(
+        frame: const [
+          (x: 110, y: 170),
+          (x: 500, y: 140),
+          (x: 540, y: 650),
+          (x: 70, y: 610),
+        ],
+        frameColor: yellowFrame,
+        noise: 8,
+      );
+      expectCorners(findBoard(photo.image), photo.wellCorners);
+    });
+
     test('ohne Brett -> null', () {
       expect(findBoard(renderPhoto(withBoard: false).image), isNull);
     });
