@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import '../solver/solver.dart';
 import '../vision/board_reader.dart';
+import '../vision/color.dart';
 import '../vision/rgb_image.dart';
 
 /// Ergebnis der Auswertung eines Fotos.
@@ -17,13 +18,21 @@ sealed class Analysis {
 
 /// Rätsel erkannt und gelöst. Bei mehreren Lösungen die erste gefundene.
 final class Solved extends Analysis {
-  const Solved({required this.given, required this.solution});
+  const Solved({
+    required this.given,
+    required this.solution,
+    required this.palette,
+  });
 
   /// Erkannte Vorgaben (Farbindex oder `null` für leer).
   final Grid given;
 
   /// Vollständige Lösung.
   final SolvedGrid solution;
+
+  /// Erkannte Steinfarben (Index = Farbwert); kann weniger als vier haben,
+  /// wenn eine Farbe auf dem Brett nicht vorkommt.
+  final List<RgbColor> palette;
 }
 
 /// Die Daten sind kein lesbares Bild (oder die Aufnahme schlug fehl).
@@ -49,9 +58,18 @@ Analysis analyzePhoto(Uint8List bytes) {
   final reading = readBoard(image);
   if (reading == null) return const BoardNotFound();
   final given = reading.toGrid();
+  final palette = reading.palette;
   return switch (solve(given)) {
-    Unique(:final solution) => Solved(given: given, solution: solution),
-    Multiple(:final first) => Solved(given: given, solution: first),
+    Unique(:final solution) => Solved(
+      given: given,
+      solution: solution,
+      palette: palette,
+    ),
+    Multiple(:final first) => Solved(
+      given: given,
+      solution: first,
+      palette: palette,
+    ),
     NoSolution() || Invalid() => const NoSolutionFound(),
   };
 }

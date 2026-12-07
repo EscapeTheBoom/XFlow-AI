@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/app/board_view.dart';
+import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/solve_screen.dart';
 import 'package:xflow_ai/src/app/strings.dart';
@@ -55,19 +56,29 @@ const _solution = [
   [3, 2, 1, 0],
 ];
 
+const _red = (210, 25, 25), _orange = (250, 140, 15);
+const _lime = (165, 225, 25), _cyan = (40, 200, 230);
+const _palette = [_red, _orange, _lime, _cyan];
+
 const _shutter = Key('shutter');
 const _retake = Key('retake');
+
+final _today = DateTime(2026, 12, 7, 18);
 
 Future<void> _pump(
   WidgetTester tester,
   PhotoCamera camera, {
   Analyzer? analyze,
+  PaletteStore? store,
+  DateTime? now,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: SolveScreen(
         camera: camera,
         analyze: analyze ?? (_) async => const BoardNotFound(),
+        paletteStore: store ?? InMemoryPaletteStore(),
+        clock: () => now ?? _today,
       ),
     ),
   );
@@ -128,7 +139,9 @@ void main() {
     expect(find.byKey(_shutter), findsNothing);
     expect(camera.captures, 1);
 
-    pending.complete(const Solved(given: _given, solution: _solution));
+    pending.complete(
+      const Solved(given: _given, solution: _solution, palette: _palette),
+    );
     await tester.pump();
     await tester.pump();
 
@@ -140,11 +153,74 @@ void main() {
     expect(find.byKey(_retake), findsOneWidget);
   });
 
+  group('Farben', () {
+    // Vorgaben ohne Farbe 3; die Lösung braucht sie trotzdem.
+    const given3 = [
+      [0, null, null, null],
+      [null, null, 0, null],
+      [1, null, null, 2],
+      [null, 2, 1, null],
+    ];
+    const detected = [_red, _orange, _lime];
+
+    Future<BoardView> solveWith(
+      WidgetTester tester,
+      PaletteStore store, {
+      List<(int, int, int)> palette = detected,
+      DateTime? now,
+    }) async {
+      await _pump(
+        tester,
+        FakeCamera(),
+        store: store,
+        now: now,
+        analyze: (_) async =>
+            Solved(given: given3, solution: _solution, palette: palette),
+      );
+      await _shoot(tester);
+      return tester.widget<BoardView>(find.byType(BoardView));
+    }
+
+    testWidgets('alle vier Farben erkannt: Anzeige und Speichern', (
+      tester,
+    ) async {
+      final store = InMemoryPaletteStore();
+      final board = await solveWith(tester, store, palette: _palette);
+      expect(board.colors, _palette);
+      expect(await store.loadForDay(_today), _palette);
+    });
+
+    testWidgets('fehlende Farbe aus dem letzten Scan von heute', (
+      tester,
+    ) async {
+      final store = InMemoryPaletteStore();
+      await store.save(_palette, _today.subtract(const Duration(hours: 2)));
+      final board = await solveWith(tester, store);
+      expect(board.colors, [...detected, _cyan]);
+    });
+
+    testWidgets('letzter Scan von gestern zählt nicht: Fragezeichen', (
+      tester,
+    ) async {
+      final store = InMemoryPaletteStore();
+      await store.save(_palette, _today.subtract(const Duration(days: 1)));
+      final board = await solveWith(tester, store);
+      expect(board.colors, [...detected, null]);
+      expect(find.text('?'), findsWidgets);
+    });
+
+    testWidgets('ohne früheren Scan: Fragezeichen', (tester) async {
+      final board = await solveWith(tester, InMemoryPaletteStore());
+      expect(board.colors, [...detected, null]);
+    });
+  });
+
   testWidgets('Neues Foto führt zurück zur Vorschau', (tester) async {
     await _pump(
       tester,
       FakeCamera(),
-      analyze: (_) async => const Solved(given: _given, solution: _solution),
+      analyze: (_) async =>
+          const Solved(given: _given, solution: _solution, palette: _palette),
     );
     await _shoot(tester);
     await tester.tap(find.byKey(_retake));

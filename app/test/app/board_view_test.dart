@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xflow_ai/src/app/board_view.dart';
-import 'package:xflow_ai/src/vision/color.dart';
 
 const _given = [
   [0, null, null, 3],
@@ -16,31 +15,52 @@ const _solution = [
   [3, 2, 1, 0],
 ];
 
-Future<void> _pump(WidgetTester tester) => tester.pumpWidget(
-  const MaterialApp(
+const _colors = [(210, 25, 25), (250, 140, 15), (165, 225, 25), (40, 200, 230)];
+
+Future<void> _pump(
+  WidgetTester tester, {
+  List<(int, int, int)?> colors = _colors,
+}) => tester.pumpWidget(
+  MaterialApp(
     home: Scaffold(
-      body: BoardView(given: _given, solution: _solution),
+      body: BoardView(given: _given, solution: _solution, colors: colors),
     ),
   ),
 );
 
 void main() {
-  test('vier unterscheidbare Anzeigefarben', () {
-    final colors = StoneColor.values.map(displayColor).toSet();
-    expect(colors, hasLength(StoneColor.values.length));
-  });
-
   testWidgets('jede Zelle in der Farbe der Lösung', (tester) async {
     await _pump(tester);
     for (var r = 0; r < 4; r++) {
       for (var c = 0; c < 4; c++) {
         final cell = tester.widget<Container>(find.byKey(Key('cell-$r-$c')));
         final deco = cell.decoration! as BoxDecoration;
+        final (red, green, blue) = _colors[_solution[r][c]];
         expect(
           deco.color,
-          displayColor(StoneColor.values[_solution[r][c]]),
+          Color.fromARGB(255, red, green, blue),
           reason: 'Zelle ($r,$c)',
         );
+        expect(find.byKey(Key('unknown-$r-$c')), findsNothing);
+      }
+    }
+  });
+
+  testWidgets('unbekannte Farbe: weiß mit grauem Fragezeichen', (tester) async {
+    await _pump(tester, colors: [..._colors.take(3), null]);
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        final unknown = find.byKey(Key('unknown-$r-$c'));
+        if (_solution[r][c] != 3) {
+          expect(unknown, findsNothing);
+          continue;
+        }
+        final cell = tester.widget<Container>(find.byKey(Key('cell-$r-$c')));
+        expect((cell.decoration! as BoxDecoration).color, Colors.white);
+        expect(unknown, findsOneWidget);
+        final text = tester.widget<Text>(unknown);
+        expect(text.data, '?');
+        expect(text.style!.color, Colors.grey);
       }
     }
   });

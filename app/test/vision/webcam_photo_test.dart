@@ -17,11 +17,12 @@ const int? _ = null;
 const r = 0, o = 1, l = 2, c = 3;
 
 const Map<String, Grid> _photos = {
+  // Nur drei Farben: Palette Rot 0, Grün 1, Cyan 2.
   'webcam_gelber_rahmen.png': [
-    [c, l, _, _],
-    [r, _, _, c],
-    [_, _, _, l],
-    [l, _, _, _],
+    [2, 1, _, _],
+    [0, _, _, 2],
+    [_, _, _, 1],
+    [1, _, _, _],
   ],
   'webcam_weisser_rahmen.png': [
     [c, _, _, o],

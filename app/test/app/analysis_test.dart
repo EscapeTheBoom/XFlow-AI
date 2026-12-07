@@ -55,6 +55,7 @@ void main() {
     final solved = result as Solved;
     expect(solved.given, _uniqueGiven);
     expect(solved.solution, _uniqueSolution);
+    expect(solved.palette, hasLength(4));
   });
 
   test('mehrere Lösungen: die erste gefundene', () {

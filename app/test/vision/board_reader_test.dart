@@ -30,7 +30,7 @@ void main() {
     // Wie im Prototyp: oben links ist der einzige dunkle unter drei roten
     // Steinen und fällt deshalb als abweichend auf.
     final reading = readBoard(renderPhoto().image)!;
-    expect(reading.cells[0][0].color, StoneColor.red);
+    expect(reading.cells[0][0].color, StoneColor.red.index);
     expect(reading.cells[0][0].outlier, isTrue);
     expect(reading.uncertainCells, [(0, 0)]);
   });
@@ -80,8 +80,48 @@ void main() {
     // Drei normale grüne Steine und ein blasser bei (0,3).
     final layout = _brightRed()..[0][3] = paleLime;
     final reading = readBoard(renderPhoto(layout: layout).image)!;
-    expect(reading.cells[0][3].color, StoneColor.lime);
+    expect(reading.cells[0][3].color, StoneColor.lime.index);
     expect(reading.uncertainCells, [(0, 3)]);
+  });
+
+  test('beliebige Steinfarben: Raster und Palette aus dem Foto', () {
+    const pink = (230, 60, 150), yellow = (240, 220, 40);
+    const blue = (40, 80, 230), purple = (150, 60, 220);
+    final layout = [
+      for (final row in referenceLayout)
+        [
+          for (final s in row)
+            switch (s) {
+              null => null,
+              darkRed || red => pink,
+              orange => yellow,
+              lime => blue,
+              _ => purple,
+            },
+        ],
+    ];
+    final reading = readBoard(renderPhoto(layout: layout).image)!;
+    expect(reading.toGrid(), referenceGrid);
+    expect(reading.palette, hasLength(4));
+    for (final (i, want) in [pink, yellow, blue, purple].indexed) {
+      final (r, g, b) = reading.palette[i];
+      expect(
+        (r - want.$1).abs() + (g - want.$2).abs() + (b - want.$3).abs(),
+        lessThan(40),
+        reason: 'Farbe $i: ${reading.palette[i]}',
+      );
+    }
+  });
+
+  test('nur drei Farben auf dem Brett -> Palette mit drei Farben', () {
+    final layout = [
+      for (final row in referenceLayout)
+        [for (final s in row) s == orange ? lime : s],
+    ];
+    final reading = readBoard(renderPhoto(layout: layout).image)!;
+    expect(reading.palette, hasLength(3));
+    // Rot 0, Grün 1, Cyan 2.
+    expect(reading.toGrid()[3], [1, 0, 1, 2]);
   });
 
   test('ohne Brett -> null', () {

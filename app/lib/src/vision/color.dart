@@ -38,3 +38,25 @@ Hsv rgbToHsv(int r, int g, int b) {
   final h = ((deg < 0 ? deg + 360 : deg) / 2).round();
   return (h: h >= 180 ? h - 180 : h, s: s, v: v);
 }
+
+/// 8-Bit-RGB-Farbe (Rot, Grün, Blau).
+typedef RgbColor = (int, int, int);
+
+/// Wandelt [Hsv] (OpenCV-Maßstab) zurück in 8-Bit-RGB.
+RgbColor hsvToRgb(Hsv hsv) {
+  final v = hsv.v.toDouble();
+  final c = v * hsv.s / 255;
+  final hp = (hsv.h * 2 % 360) / 60;
+  final x = c * (1 - ((hp % 2) - 1).abs());
+  final (r1, g1, b1) = switch (hp.floor()) {
+    0 => (c, x, 0.0),
+    1 => (x, c, 0.0),
+    2 => (0.0, c, x),
+    3 => (0.0, x, c),
+    4 => (x, 0.0, c),
+    _ => (c, 0.0, x),
+  };
+  final m = v - c;
+  int ch(double u) => (u + m).round().clamp(0, 255);
+  return (ch(r1), ch(g1), ch(b1));
+}
