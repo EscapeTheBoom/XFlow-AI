@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Die Jobs laufen immer (stabile Namen für Branch-Protection). Fehlt der
+# jeweilige Projektteil im Stand des PRs, werden die Schritte übersprungen.
+
+jobs:
+  flutter:
+    name: Flutter-App (analyze + test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: App vorhanden?
+        id: check
+        working-directory: .
+        run: |
+          if [ -f app/pubspec.yaml ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::app/ fehlt – Flutter-Schritte übersprungen"; fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.check.outputs.present == 'true'
+        with:
+          channel: stable
+          flutter-version: 3.47.5 # wie lokal; bei Upgrade hier mitziehen
+          cache: true
+
+      - name: Abhängigkeiten
+        if: steps.check.outputs.present == 'true'
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze
+        if: steps.check.outputs.present == 'true'
+        run: flutter analyze
+
+      - name: Tests
+        if: steps.check.outputs.present == 'true'
+        run: flutter test
+
+  solver-ts:
+    name: TS-Solver (typecheck + vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Solver vorhanden?
+        id: check
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::package.json fehlt – TS-Schritte übersprungen"; fi
+
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten
+        if: steps.check.outputs.present == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.check.outputs.present == 'true'
+        run: npm run typecheck
+
+      - name: Tests
+        if: steps.check.outputs.present == 'true'
+        run: npm test
