@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xflow_ai/main.dart';
 import 'package:xflow_ai/src/app/analysis.dart';
+import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/strings.dart';
 
@@ -24,7 +25,11 @@ class _Camera implements PhotoCamera {
 void main() {
   testWidgets('App startet mit Auslöser', (tester) async {
     await tester.pumpWidget(
-      XFlowApp(camera: _Camera(), analyze: (_) async => const BoardNotFound()),
+      XFlowApp(
+        camera: _Camera(),
+        analyze: (_) async => const BoardNotFound(),
+        paletteStore: InMemoryPaletteStore(),
+      ),
     );
     await tester.pump();
     expect(find.byTooltip(Strings.shutter), findsOneWidget);
