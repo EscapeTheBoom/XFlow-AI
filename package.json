@@ -1,0 +1,25 @@
+{
+  "name": "xflow-ai",
+  "version": "0.1.0",
+  "description": "Löser für 4x4 Farb-Sudoku (4 Farben) – Kern der X:Flow-AI-App",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EscapeTheBoom/XFlow-AI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/EscapeTheBoom/XFlow-AI/issues"
+  },
+  "homepage": "https://github.com/EscapeTheBoom/XFlow-AI#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
