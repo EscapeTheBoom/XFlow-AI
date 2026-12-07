@@ -1,4 +1,7 @@
+import 'dart:math';
 import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
 
 /// Schlankes RGB-Bild (8 Bit je Kanal, zeilenweise, ohne Alpha).
 ///
@@ -37,11 +40,50 @@ final class RgbImage {
 /// Verkleinert [image] per Flächenmittelung, sodass die längere Kante
 /// höchstens [maxEdge] Pixel hat. Kleinere Bilder kommen unverändert zurück.
 RgbImage downscale(RgbImage image, int maxEdge) {
-  throw UnimplementedError('downscale');
+  final longest = max(image.width, image.height);
+  if (longest <= maxEdge) return image;
+  final w = max(1, (image.width * maxEdge / longest).round());
+  final h = max(1, (image.height * maxEdge / longest).round());
+  final out = RgbImage.blank(w, h);
+  final sx = image.width / w, sy = image.height / h;
+  for (var y = 0; y < h; y++) {
+    final y0 = (y * sy).floor();
+    final y1 = max(y0 + 1, ((y + 1) * sy).floor());
+    for (var x = 0; x < w; x++) {
+      final x0 = (x * sx).floor();
+      final x1 = max(x0 + 1, ((x + 1) * sx).floor());
+      var r = 0, g = 0, b = 0;
+      for (var yy = y0; yy < y1; yy++) {
+        var o = image.offset(x0, yy);
+        for (var xx = x0; xx < x1; xx++, o += 3) {
+          r += image.data[o];
+          g += image.data[o + 1];
+          b += image.data[o + 2];
+        }
+      }
+      final n = (x1 - x0) * (y1 - y0);
+      out.setPixel(x, y, r ~/ n, g ~/ n, b ~/ n);
+    }
+  }
+  return out;
 }
 
 /// Dekodiert JPEG/PNG/… und wendet die EXIF-Drehung an (Handyfotos sind oft
 /// nur per EXIF hochkant). Liefert `null`, wenn die Daten kein Bild sind.
 RgbImage? decodeRgbImage(Uint8List bytes) {
-  throw UnimplementedError('decodeRgbImage');
+  img.Image? decoded;
+  try {
+    decoded = img.decodeImage(bytes);
+  } on Object {
+    return null;
+  }
+  if (decoded == null) return null;
+  final upright = img
+      .bakeOrientation(decoded)
+      .convert(format: img.Format.uint8, numChannels: 3);
+  return RgbImage(
+    upright.width,
+    upright.height,
+    Uint8List.fromList(upright.getBytes(order: img.ChannelOrder.rgb)),
+  );
 }

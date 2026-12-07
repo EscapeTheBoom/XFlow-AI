@@ -1,5 +1,7 @@
 import '../solver/solver.dart' show Grid, size;
+import 'board_finder.dart';
 import 'cell_classifier.dart';
+import 'color.dart';
 import 'homography.dart';
 import 'rgb_image.dart';
 
@@ -31,5 +33,78 @@ final class BoardReading {
 
 /// Erkennt das Brett in [image]. `null`, wenn kein Spielfeld gefunden wurde.
 BoardReading? readBoard(RgbImage image) {
-  throw UnimplementedError('readBoard');
+  final work = downscale(image, workEdge);
+  final corners = findBoard(work);
+  if (corners == null) return null;
+
+  // Entzerrtes Spielfeld der Kantenlänge _warp; jede Zelle wird nur in ihren
+  // inneren 50 % ausgewertet (Stege, Ränder und Restverzug bleiben außen vor).
+  final toWork = Homography.fromQuads(const [
+    (x: 0, y: 0),
+    (x: _warp, y: 0),
+    (x: _warp, y: _warp),
+    (x: 0, y: _warp),
+  ], corners);
+  const step = _warp / size;
+  final cells = [
+    for (var r = 0; r < size; r++)
+      [
+        for (var c = 0; c < size; c++)
+          classifyCell([
+            for (var y = ((r + .25) * step).ceil(); y < (r + .75) * step; y++)
+              for (var x = ((c + .25) * step).ceil(); x < (c + .75) * step; x++)
+                _hsvAt(work, toWork.map((x: x + .5, y: y + .5))),
+          ]),
+      ],
+  ];
+  _markOutliers(cells);
+
+  final sx = image.width / work.width, sy = image.height / work.height;
+  return BoardReading(
+    cells: cells,
+    corners: [for (final p in corners) (x: p.x * sx, y: p.y * sy)],
+  );
+}
+
+/// Kantenlänge des entzerrten Spielfelds in Abtastpunkten.
+const double _warp = 400;
+
+/// Ab so vielen Steinen einer Farbe ist ihr Median eine belastbare Referenz.
+const int minPeersForOutlier = 3;
+
+/// Relative Abweichung in Sättigung oder Helligkeit, ab der ein Stein auffällt.
+const double outlierTolerance = 0.25;
+
+Hsv _hsvAt(RgbImage img, Pt p) {
+  final x = p.x.floor().clamp(0, img.width - 1);
+  final y = p.y.floor().clamp(0, img.height - 1);
+  final (r, g, b) = img.pixel(x, y);
+  return rgbToHsv(r, g, b);
+}
+
+/// Gleiche Farbklasse, aber deutlich andere Sättigung/Helligkeit als die
+/// übrigen (anderer Farbton eines Steins, Schatten) -> unsicher.
+void _markOutliers(List<List<CellReading>> cells) {
+  for (final color in StoneColor.values) {
+    final peers = [
+      for (var r = 0; r < size; r++)
+        for (var c = 0; c < size; c++)
+          if (cells[r][c].color == color) (r, c),
+    ];
+    if (peers.length < minPeersForOutlier) continue;
+    double median(int Function(CellReading) f) {
+      final v = [for (final (r, c) in peers) f(cells[r][c])]..sort();
+      final m = v.length ~/ 2;
+      return v.length.isOdd ? v[m].toDouble() : (v[m - 1] + v[m]) / 2;
+    }
+
+    final ms = median((x) => x.saturation!), mv = median((x) => x.value!);
+    for (final (r, c) in peers) {
+      final cell = cells[r][c];
+      if ((cell.saturation! - ms).abs() > outlierTolerance * ms ||
+          (cell.value! - mv).abs() > outlierTolerance * mv) {
+        cells[r][c] = cell.markOutlier();
+      }
+    }
+  }
 }

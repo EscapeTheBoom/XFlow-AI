@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'color.dart';
 
 /// Ab dieser Sättigung/Helligkeit zählt ein Pixel als farbig; darunter ist es
@@ -70,5 +72,47 @@ final class CellReading {
 
 /// Klassifiziert die Pixel einer Zelle (am besten nur ihr Inneres).
 CellReading classifyCell(List<Hsv> pixels) {
-  throw UnimplementedError('classifyCell');
+  if (pixels.isEmpty) {
+    return const CellReading(color: null, confidence: 0, coloredFraction: 0);
+  }
+  final colored = [
+    for (final p in pixels)
+      if (p.s >= minSaturation && p.v >= minValue) p,
+  ];
+  final fraction = colored.length / pixels.length;
+  if (fraction < minColoredFraction) {
+    return CellReading(
+      color: null,
+      confidence: 1 - fraction,
+      coloredFraction: fraction,
+    );
+  }
+  // Rot liegt um 0/180: obere Farbtöne nach unten falten (178 -> -2).
+  final hues = [for (final p in colored) p.h > 160 ? p.h - 180 : p.h];
+  final hue = _median(hues);
+  final ranked = [...StoneColor.values]
+    ..sort((a, b) => (hue - a.hue).abs().compareTo((hue - b.hue).abs()));
+  final best = ranked[0];
+  final d1 = (hue - best.hue).abs(), d2 = (hue - ranked[1].hue).abs();
+  // 0 = genau zwischen zwei Farben, 1 = genau auf dem Prototyp.
+  final margin = (d2 - d1) / (d2 + d1 + 1e-6);
+  final agree =
+      hues.where((h) => (h - best.hue).abs() < hueAgreement).length /
+      hues.length;
+  return CellReading(
+    color: best,
+    confidence: min(margin, agree) * min(1.0, fraction / fullColoredFraction),
+    coloredFraction: fraction,
+    hue: hue,
+    saturation: _median([for (final p in colored) p.s]).round(),
+    value: _median([for (final p in colored) p.v]).round(),
+  );
+}
+
+double _median(List<int> values) {
+  final sorted = [...values]..sort();
+  final mid = sorted.length ~/ 2;
+  return sorted.length.isOdd
+      ? sorted[mid].toDouble()
+      : (sorted[mid - 1] + sorted[mid]) / 2;
 }
