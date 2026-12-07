@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xflow_ai/main.dart';
+import 'package:xflow_ai/src/app/ai_model.dart';
 import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
@@ -23,15 +24,21 @@ class _Camera implements PhotoCamera {
 }
 
 void main() {
-  testWidgets('App startet mit Auslöser', (tester) async {
+  testWidgets('App startet mit Startscreen und lädt gemerktes Modell', (
+    tester,
+  ) async {
+    final selection = ModelSelection(InMemoryModelStore(AiModel.opus));
     await tester.pumpWidget(
       XFlowApp(
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
+        modelSelection: selection,
         paletteStore: InMemoryPaletteStore(),
       ),
     );
-    await tester.pump();
-    expect(find.byTooltip(Strings.shutter), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(AiModel.grok.label), findsOneWidget);
+    expect(find.byTooltip(Strings.shutter), findsNothing);
+    expect(selection.value, AiModel.opus);
   });
 }

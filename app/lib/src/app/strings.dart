@@ -11,4 +11,8 @@ abstract final class Strings {
   static const cameraDenied =
       'Kein Kamerazugriff. Bitte in den Einstellungen erlauben.';
   static const cameraUnavailable = 'Kamera nicht verfügbar.';
+  static const passwordTitle = 'Passwort für OPUS';
+  static const passwordOk = 'OK';
+  static const passwordCancel = 'Abbrechen';
+  static const wrongPassword = 'Falsches Passwort.';
 }
