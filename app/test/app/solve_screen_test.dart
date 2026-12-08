@@ -106,14 +106,18 @@ void main() {
     expect(find.byKey(_shutter), findsOneWidget);
   });
 
-  testWidgets('Vorschau oben und unten je 10 % kürzer', (tester) async {
+  testWidgets('Vorschau quadratisch und so breit wie möglich', (tester) async {
     await _pump(tester, FakeCamera());
-    final area = tester.getSize(find.byKey(const Key('camera-area'))).height;
-    final frame = tester.getSize(find.byKey(const Key('camera-frame'))).height;
-    expect(frame, closeTo(area * 0.8, 1));
+    final area = tester.getSize(find.byKey(const Key('camera-area')));
+    final frame = tester.getSize(find.byKey(const Key('camera-frame')));
+    expect(frame.width, frame.height);
+    expect(frame.width, closeTo(area.shortestSide, 1));
     expect(
-      tester.getCenter(find.byKey(const Key('camera-frame'))).dy,
-      closeTo(tester.getCenter(find.byKey(const Key('camera-area'))).dy, 1),
+      tester.getCenter(find.byKey(const Key('camera-frame'))),
+      offsetMoreOrLessEquals(
+        tester.getCenter(find.byKey(const Key('camera-area'))),
+        epsilon: 1,
+      ),
     );
   });
 

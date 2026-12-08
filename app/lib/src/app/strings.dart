@@ -20,6 +20,7 @@ abstract final class Strings {
   static const passwordTitle = 'Passwort für OPUS';
   static const passwordOk = 'OK';
   static const passwordCancel = 'Abbrechen';
+  static const pinDelete = 'Ziffer löschen';
   static const wrongPassword = 'Falsches Passwort.';
   static const footer = 'X:Flow AI by Michael Cramer | www.x-flow.info';
 }

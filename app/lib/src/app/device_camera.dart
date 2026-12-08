@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import 'photo_camera.dart';
@@ -46,7 +47,25 @@ final class DeviceCamera implements PhotoCamera {
       e.code == 'CameraAccessRestricted';
 
   @override
-  Widget preview() => CameraPreview(_controller!);
+  Widget preview() {
+    final controller = _controller!;
+    // Im Browser füllt das Video-Element seine Box schon selbst (object-fit:
+    // cover); nativ liefert das Plugin die Größe im Querformat.
+    if (kIsWeb) return SizedBox.expand(child: controller.buildPreview());
+    final size = controller.value.previewSize;
+    if (size == null) return const SizedBox.expand();
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(
+          width: size.shortestSide,
+          height: size.longestSide,
+          child: controller.buildPreview(),
+        ),
+      ),
+    );
+  }
 
   @override
   Future<Uint8List> capture() async {
