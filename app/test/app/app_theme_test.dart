@@ -24,9 +24,13 @@ class _Camera implements PhotoCamera {
   Future<void> dispose() async {}
 }
 
-Future<void> _pumpApp(WidgetTester tester) async {
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  Future<void> Function(Uri)? openUrl,
+}) async {
   await tester.pumpWidget(
     XFlowApp(
+      openUrl: openUrl ?? (_) async {},
       camera: _Camera(),
       analyze: (_) async => const BoardNotFound(),
       modelSelection: ModelSelection(InMemoryModelStore()),
@@ -87,14 +91,22 @@ void main() {
   });
 
   group('Footer', () {
-    testWidgets('steht dezent auf dem Startscreen', (tester) async {
+    testWidgets('füllt die Breite des Startscreens', (tester) async {
       await _pumpApp(tester);
       final footer = find.byKey(const Key('start-footer'));
       expect(footer, findsOneWidget);
       expect(find.text(Strings.footer), findsOneWidget);
-      final style = tester.widget<Text>(find.text(Strings.footer)).style!;
-      expect(style.fontSize, lessThanOrEqualTo(13));
-      expect(style.color!.a, lessThan(0.7));
+      final screen = tester.getSize(find.byType(MaterialApp)).width;
+      final text = tester.getSize(find.text(Strings.footer)).width;
+      expect(text, greaterThan(screen * 0.8));
+    });
+
+    testWidgets('Tippen öffnet x-flow.info im Browser', (tester) async {
+      final opened = <Uri>[];
+      await _pumpApp(tester, openUrl: (uri) async => opened.add(uri));
+      await tester.tap(find.byKey(const Key('start-footer')));
+      await tester.pump();
+      expect(opened, [Uri.parse('https://www.x-flow.info')]);
     });
 
     testWidgets('nicht auf dem Kamerascreen', (tester) async {
@@ -103,6 +115,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(Strings.footer), findsNothing);
     });
+  });
+
+  testWidgets('sprachunabhängig: nur Titel, Modelle und Footer als Text', (
+    tester,
+  ) async {
+    const allowed = {
+      Strings.appTitle,
+      Strings.footer,
+      'GROK 4.3',
+      'OPUS 5.5',
+    };
+    Iterable<String?> texts() => find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data);
+    await _pumpApp(tester);
+    expect(texts().toSet().difference(allowed), isEmpty);
+    await tester.tap(find.text(AiModel.opus.label));
+    await tester.pumpAndSettle();
+    expect(texts().toSet().difference(allowed), isEmpty, reason: 'Dialog');
+    await tester.tap(find.byKey(const Key('password-back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AiModel.grok.label));
+    await tester.pumpAndSettle();
+    expect(texts().toSet().difference(allowed), isEmpty, reason: 'Kamera');
+    await tester.tap(find.byKey(const Key('shutter')));
+    await tester.pumpAndSettle();
+    expect(texts().toSet().difference(allowed), isEmpty, reason: 'Fehler');
+  });
+
+  testWidgets('Header größer, Farblinie 3 px', (tester) async {
+    await _pumpApp(tester);
+    final header = find.byKey(const Key('app-header'));
+    final title = tester.widget<Text>(
+      find.descendant(of: header, matching: find.text(Strings.appTitle)),
+    );
+    expect(title.style!.fontSize, greaterThanOrEqualTo(24));
+    final stripe = find.byKey(const Key('header-stripe'));
+    expect(tester.getSize(stripe).height, 3);
   });
 
   test('Footer-Text', () {
