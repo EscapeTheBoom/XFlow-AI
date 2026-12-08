@@ -1,0 +1,67 @@
+name: Web-App (GitHub Pages)
+
+# Baut die Flutter-App fürs Web. Auf PRs nur bauen (fängt Web-Brüche früh ab),
+# nach dem Merge in main zusätzlich nach GitHub Pages veröffentlichen:
+# https://escapetheboom.github.io/XFlow-AI/
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/pages.yml']
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Web-Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5 # wie in ci.yml
+          cache: true
+
+      - name: Abhängigkeiten
+        run: flutter pub get --enforce-lockfile
+
+      # --wasm: schneller, fällt in Browsern ohne WasmGC auf JavaScript zurück.
+      # --no-web-resources-cdn: CanvasKit/Skwasm mit ausliefern statt von gstatic laden.
+      - name: Bauen
+        run: >
+          flutter build web --release --wasm --no-web-resources-cdn
+          --base-href /XFlow-AI/
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/build/web
+
+  deploy:
+    name: Veröffentlichen
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
