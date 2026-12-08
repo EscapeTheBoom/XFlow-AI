@@ -66,15 +66,11 @@ void main() {
     }
   });
 
-  testWidgets('nur Vorgaben sind markiert', (tester) async {
+  testWidgets('keine weißen Punkte auf Vorgaben', (tester) async {
     await _pump(tester);
     for (var r = 0; r < 4; r++) {
       for (var c = 0; c < 4; c++) {
-        expect(
-          find.byKey(Key('given-$r-$c')),
-          _given[r][c] == null ? findsNothing : findsOneWidget,
-          reason: 'Zelle ($r,$c)',
-        );
+        expect(find.byKey(Key('given-$r-$c')), findsNothing);
       }
     }
   });
@@ -115,7 +111,7 @@ void main() {
         } else {
           final (red, green, blue) = _colors[v];
           expect(colorOf(tester, r, c), Color.fromARGB(255, red, green, blue));
-          expect(find.byKey(Key('given-$r-$c')), findsOneWidget);
+          expect(find.byKey(Key('given-$r-$c')), findsNothing);
         }
       }
     }
@@ -148,8 +144,7 @@ void main() {
         );
       }
     }
-    // Joker sind fotografierte Felder und behalten ihre Markierung.
-    expect(find.byKey(const Key('given-0-0')), findsOneWidget);
+    expect(find.byKey(const Key('given-0-0')), findsNothing);
   });
 
   testWidgets('abgedunkelte Vorgaben: 70 % Schwarz, keine Punkte', (

@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 
 import 'ai_model.dart';
 import 'analysis.dart';
+import 'app_theme.dart';
 import 'board_view.dart';
 import 'capture_state.dart';
 import 'palette_memory.dart';
 import 'photo_camera.dart';
 import 'strings.dart';
+import 'symbols.dart';
 import '../solver/solver.dart' show Grid;
 import '../vision/color.dart' show RgbColor;
 
@@ -111,37 +113,45 @@ class _SolveScreenState extends State<SolveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: switch (_state) {
-                Starting() => const Center(child: CircularProgressIndicator()),
-                CameraUnavailable(:final denied) => _message(
-                  denied ? Strings.cameraDenied : Strings.cameraUnavailable,
-                ),
-                Live() => _camera(busy: false),
-                Busy() => _camera(busy: true),
-                ShowingResult(analysis: final Solved solved)
-                    when _model(context) == AiModel.grok =>
-                  _solution(solved.given, solved.solution),
-                ShowingResult(analysis: final Solved solved) => _verdict(
-                  solved.given,
-                  valid: true,
-                ),
-                ShowingResult(
-                  analysis: NoSolutionFound(:final given?, :final forced),
-                )
-                    when forced != null && _model(context) == AiModel.grok =>
-                  _solution(given, forced.solution, jokers: forced.jokers),
-                ShowingResult(analysis: NoSolutionFound(:final given?)) =>
-                  _verdict(given, valid: false),
-                ShowingResult(:final analysis) => _error(analysis),
-              },
-            ),
-            Positioned(top: 4, left: 4, child: _homeButton()),
-          ],
+      backgroundColor: Colors.transparent,
+      body: AppBackdrop(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: switch (_state) {
+                  Starting() => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  CameraUnavailable(:final denied) =>
+                    denied
+                        ? _symbol(AppSymbols.cameraDenied, Strings.cameraDenied)
+                        : _symbol(
+                            AppSymbols.cameraUnavailable,
+                            Strings.cameraUnavailable,
+                          ),
+                  Live() => _camera(busy: false),
+                  Busy() => _camera(busy: true),
+                  ShowingResult(analysis: final Solved solved)
+                      when _model(context) == AiModel.grok =>
+                    _solution(solved.given, solved.solution),
+                  ShowingResult(analysis: final Solved solved) => _verdict(
+                    solved.given,
+                    valid: true,
+                  ),
+                  ShowingResult(
+                    analysis: NoSolutionFound(:final given?, :final forced),
+                  )
+                      when forced != null && _model(context) == AiModel.grok =>
+                    _solution(given, forced.solution, jokers: forced.jokers),
+                  ShowingResult(analysis: NoSolutionFound(:final given?)) =>
+                    _verdict(given, valid: false),
+                  ShowingResult(:final analysis) => _error(analysis),
+                },
+              ),
+              Positioned(top: 12, left: 12, child: _homeButton()),
+            ],
+          ),
         ),
       ),
     );
@@ -151,37 +161,67 @@ class _SolveScreenState extends State<SolveScreen> {
   Widget _homeButton() => IconButton(
     key: const Key('home'),
     tooltip: Strings.home,
-    color: Colors.white,
-    style: IconButton.styleFrom(backgroundColor: Colors.black54),
+    color: AppTheme.bone,
+    style: IconButton.styleFrom(
+      backgroundColor: AppTheme.ink.withValues(alpha: 0.6),
+      fixedSize: const Size.square(48),
+      side: const BorderSide(color: AppTheme.outline),
+    ),
     onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
     icon: const Icon(Icons.home),
   );
 
-  /// Gleiche Form und Größe für Auslöser und Neues-Foto-Knopf.
-  static const _roundButtonSize = 76.0;
-
-  Widget _camera({required bool busy}) => Column(
-    children: [
-      Expanded(child: Center(child: widget.camera.preview())),
-      Padding(
-        padding: const EdgeInsets.all(24),
-        child: SizedBox.square(
-          dimension: _roundButtonSize,
-          child: busy
-              ? const Padding(
-                  padding: EdgeInsets.all(18),
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : FloatingActionButton.large(
-                  key: const Key('shutter'),
-                  tooltip: Strings.shutter,
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  shape: const CircleBorder(),
-                  onPressed: _shoot,
-                  child: const Icon(Icons.camera_alt),
-                ),
+  Widget _camera({required bool busy}) => _withAction(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
+      child: SizedBox.expand(
+        key: const Key('camera-area'),
+        // Oben und unten je 10 % kürzer als der verfügbare Platz.
+        child: Center(
+          child: FractionallySizedBox(
+            heightFactor: 0.8,
+            child: ClipRRect(
+              key: const Key('camera-frame'),
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(
+                    color: AppTheme.surface,
+                    child: Center(child: widget.camera.preview()),
+                  ),
+                  const IgnorePointer(child: _Viewfinder()),
+                  if (busy)
+                    ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
+                ],
+              ),
+            ),
+          ),
         ),
+      ),
+    ),
+    _RoundAction(
+      busy: busy,
+      button: FloatingActionButton.large(
+        key: const Key('shutter'),
+        tooltip: Strings.shutter,
+        backgroundColor: AppTheme.bone,
+        foregroundColor: AppTheme.ink,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: const CircleBorder(),
+        onPressed: _shoot,
+      ),
+    ),
+  );
+
+  /// Inhalt oben, runder Knopf unten – auf allen Screens an derselben Stelle.
+  Widget _withAction(Widget content, Widget action) => Column(
+    children: [
+      Expanded(child: content),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+        child: action,
       ),
     ],
   );
@@ -196,7 +236,6 @@ class _SolveScreenState extends State<SolveScreen> {
     Grid solution, {
     Set<(int, int)> jokers = const {},
   }) => _board(
-    Strings.solution,
     BoardView(
       given: given,
       solution: solution,
@@ -212,120 +251,185 @@ class _SolveScreenState extends State<SolveScreen> {
   Widget _verdict(Grid given, {required bool valid}) {
     final full = given.every((row) => row.every((v) => v != null));
     return _board(
-      Strings.result,
       BoardView(given: given, solution: given, colors: _colors),
       badge: valid
           ? _badge(
               const Key('valid-badge'),
               full ? Strings.correct : Strings.solvable,
               Colors.green,
-              Icons.check_circle,
+              full ? AppSymbols.correct : AppSymbols.solvable,
             )
           : _badge(
               const Key('invalid-badge'),
               Strings.invalid,
               Colors.red,
-              Icons.block,
+              AppSymbols.invalid,
             ),
     );
   }
 
-  Widget _board(String title, Widget board, {Widget? badge}) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      children: [
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 24)),
-        const SizedBox(height: 24),
-        Expanded(
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [board, ?badge],
-            ),
-          ),
+  Widget _board(Widget board, {Widget? badge}) => _withAction(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(24, 72, 24, 0),
+      child: Center(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [_tray(board), ?badge],
         ),
-        const SizedBox(height: 24),
-        _retakeButton(),
-      ],
-    ),
-  );
-
-  /// Leicht schräges Siegel über dem Brett.
-  Widget _badge(Key key, String text, Color color, IconData icon) =>
-      Transform.rotate(
-        key: key,
-        angle: -0.2,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.black87,
-            border: Border.all(color: color, width: 4),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 36),
-              const SizedBox(width: 10),
-              Text(
-                text,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  Widget _error(Analysis analysis) => _message(switch (analysis) {
-    BoardNotFound() => Strings.boardNotFound,
-    NoSolutionFound() => Strings.noSolution,
-    PhotoUnreadable() || Solved() => Strings.photoUnreadable,
-  }, withRetake: true);
-
-  Widget _message(String text, {bool withRetake = false}) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
-          ),
-          if (withRetake) ...[const SizedBox(height: 24), _retakeButton()],
-        ],
       ),
     ),
+    _retakeButton(),
   );
 
-  /// KI-Symbol mit „+“: neues Foto für eine neue Auswertung.
-  Widget _retakeButton() => SizedBox.square(
-    dimension: _roundButtonSize,
-    child: FloatingActionButton.large(
+  /// Dunkle Schale um das Brett, angelehnt an den Rahmen des echten Spiels.
+  Widget _tray(Widget board) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF101215),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: AppTheme.outline),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x99000000),
+          blurRadius: 40,
+          offset: Offset(0, 18),
+        ),
+      ],
+    ),
+    child: board,
+  );
+
+  /// Großes Symbol als Siegel über dem Brett; [label] nur für Screenreader.
+  Widget _badge(Key key, String label, Color color, IconData icon) => Container(
+    key: key,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: AppTheme.ink,
+      boxShadow: [
+        BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 40),
+        const BoxShadow(color: Color(0xAA000000), blurRadius: 12),
+      ],
+    ),
+    child: Icon(icon, color: color, size: 128, semanticLabel: label),
+  );
+
+  Widget _error(Analysis analysis) => _withAction(switch (analysis) {
+    BoardNotFound() => _symbol(AppSymbols.boardNotFound, Strings.boardNotFound),
+    NoSolutionFound() => _symbol(AppSymbols.noSolution, Strings.noSolution),
+    PhotoUnreadable() ||
+    Solved() => _symbol(AppSymbols.photoUnreadable, Strings.photoUnreadable),
+  }, _retakeButton());
+
+  /// Großes Symbol statt Hinweistext; [label] nur für Screenreader.
+  Widget _symbol(IconData icon, String label) => Center(
+    child: Container(
+      width: 260,
+      height: 260,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppTheme.surface,
+        border: Border.all(color: AppTheme.outline),
+      ),
+      child: Icon(icon, color: AppTheme.muted, size: 168, semanticLabel: label),
+    ),
+  );
+
+  /// KI-Symbol: neues Foto für eine neue Auswertung.
+  Widget _retakeButton() => _RoundAction(
+    button: FloatingActionButton.large(
       key: const Key('retake'),
       heroTag: null,
       tooltip: Strings.retake,
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black,
+      backgroundColor: AppTheme.bone,
+      foregroundColor: AppTheme.ink,
+      elevation: 0,
+      highlightElevation: 0,
       shape: const CircleBorder(),
       onPressed: () => _dispatch(const Retake()),
-      child: const Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Icon(Icons.auto_awesome),
-          Positioned(
-            right: -10,
-            bottom: -8,
-            child: Icon(Icons.add, size: 20, weight: 700),
-          ),
-        ],
-      ),
+      child: const Icon(Icons.auto_awesome),
     ),
   );
+}
+
+/// Runder Knopf in einem Ring, wie ein Kamera-Auslöser. Auslöser und
+/// Neues-Foto-Knopf teilen Form und Größe. [busy] zeigt statt des Knopfes
+/// einen drehenden Ring.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({required this.button, this.busy = false});
+
+  final Widget button;
+  final bool busy;
+
+  static const _size = 80.0;
+  static const _ring = 3.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: _size,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        if (busy)
+          const CircularProgressIndicator(
+            strokeWidth: _ring,
+            color: AppTheme.bone,
+          )
+        else ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.bone, width: _ring),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(_ring + 4), child: button),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Vier Eckwinkel als Zielhilfe über der Kameravorschau.
+class _Viewfinder extends StatelessWidget {
+  const _Viewfinder();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final side = constraints.biggest.shortestSide * 0.78;
+      return Center(
+        child: SizedBox.square(
+          dimension: side,
+          child: const CustomPaint(painter: _CornerPainter()),
+        ),
+      );
+    },
+  );
+}
+
+class _CornerPainter extends CustomPainter {
+  const _CornerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppTheme.bone.withValues(alpha: 0.85)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final l = size.shortestSide * 0.12;
+    final w = size.width, h = size.height;
+    for (final (x, y, dx, dy) in [
+      (0.0, 0.0, 1.0, 1.0),
+      (w, 0.0, -1.0, 1.0),
+      (0.0, h, 1.0, -1.0),
+      (w, h, -1.0, -1.0),
+    ]) {
+      canvas
+        ..drawLine(Offset(x, y), Offset(x + dx * l, y), paint)
+        ..drawLine(Offset(x, y), Offset(x, y + dy * l), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerPainter oldDelegate) => false;
 }

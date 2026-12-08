@@ -4,7 +4,7 @@ import '../solver/solver.dart' show Grid, size;
 import '../vision/color.dart' show RgbColor;
 import 'joker_color.dart';
 
-/// 4x4-Brett. Vorgegebene Steine tragen einen Punkt; Felder einer
+/// 4x4-Brett. Felder einer
 /// unbekannten Farbe sind weiß mit grauem Fragezeichen, leere Felder
 /// (`null` in [solution]) schwarz, Joker im Grün-Blau-Ton.
 class BoardView extends StatelessWidget {
@@ -25,8 +25,7 @@ class BoardView extends StatelessWidget {
   /// Umgefärbte Vorgaben (GROK).
   final Set<(int, int)> jokers;
 
-  /// Vorgaben mit 70 % Schwarz abdunkeln statt mit weißem Punkt markieren
-  /// (GROK).
+  /// Vorgaben mit 70 % Schwarz abdunkeln (GROK).
   final bool darkenGiven;
 
   /// Anzeigefarbe je Farbwert; `null` = unbekannt.
@@ -108,17 +107,7 @@ class BoardView extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             )
-          : !isGiven || dark
-          ? null
-          : Container(
-              key: Key('given-$r-$c'),
-              width: side * 0.22,
-              height: side * 0.22,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            ),
+          : null,
     );
   }
 

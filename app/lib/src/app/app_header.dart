@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'strings.dart';
 
-/// Permanenter Kopf über allen Bildschirmen.
+/// Permanenter Kopf über allen Bildschirmen: Schriftzug mit weiter Laufweite,
+/// darunter eine Haarlinie in den Spielfarben.
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key});
+  const AppHeader({super.key, this.animateStripe = true});
+
+  final bool animateStripe;
 
   @override
   Widget build(BuildContext context) {
@@ -12,17 +16,29 @@ class AppHeader extends StatelessWidget {
     return Container(
       key: const Key('app-header'),
       width: double.infinity,
-      color: Colors.black,
-      padding: EdgeInsets.fromLTRB(16, top + 10, 16, 10),
-      child: const Text(
-        Strings.appTitle,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-        ),
+      color: AppTheme.ink,
+      padding: EdgeInsets.only(top: top),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              Strings.appTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                color: AppTheme.bone,
+                fontSize: 26,
+                letterSpacing: 5,
+              ),
+            ),
+          ),
+          RunningStripe(
+            key: const Key('header-stripe'),
+            animate: animateStripe,
+          ),
+        ],
       ),
     );
   }
@@ -30,16 +46,21 @@ class AppHeader extends StatelessWidget {
 
 /// Setzt [AppHeader] über [child]; [child] bekommt keinen oberen Rand mehr.
 class WithAppHeader extends StatelessWidget {
-  const WithAppHeader({super.key, required this.child});
+  const WithAppHeader({
+    super.key,
+    required this.child,
+    this.animateStripe = true,
+  });
 
   final Widget child;
+  final bool animateStripe;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.black,
+    color: AppTheme.ink,
     child: Column(
       children: [
-        const AppHeader(),
+        AppHeader(animateStripe: animateStripe),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,

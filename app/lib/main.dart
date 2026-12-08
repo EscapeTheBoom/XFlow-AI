@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'src/app/ai_model.dart';
 import 'src/app/analysis.dart';
 import 'src/app/app_header.dart';
+import 'src/app/app_theme.dart';
 import 'src/app/device_camera.dart';
 import 'src/app/palette_memory.dart';
 import 'src/app/photo_camera.dart';
@@ -11,6 +13,7 @@ import 'src/app/start_screen.dart';
 import 'src/app/strings.dart';
 
 void main() {
+  AppTheme.registerFontLicense();
   runApp(
     XFlowApp(
       camera: DeviceCamera(),
@@ -29,7 +32,12 @@ class XFlowApp extends StatefulWidget {
     required this.modelSelection,
     required this.paletteStore,
     this.now = DateTime.now,
+    this.openUrl = _openInBrowser,
+    this.animateStripe = true,
   });
+
+  /// Farblinie im Header laufen lassen (in Tests meist aus).
+  final bool animateStripe;
 
   final PhotoCamera camera;
   final Analyzer analyze;
@@ -38,6 +46,13 @@ class XFlowApp extends StatefulWidget {
 
   /// Uhr für das OPUS-Passwort (in Tests fest).
   final DateTime Function() now;
+
+  /// Öffnet einen Link (Footer); in Tests ersetzt.
+  final Future<void> Function(Uri) openUrl;
+
+  static Future<void> _openInBrowser(Uri uri) async {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   State<XFlowApp> createState() => _XFlowAppState();
@@ -55,19 +70,18 @@ class _XFlowAppState extends State<XFlowApp> {
     return MaterialApp(
       title: Strings.appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF28C8E6),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: AppTheme.dark(),
       builder: (context, child) => ModelScope(
         selection: widget.modelSelection,
-        child: WithAppHeader(child: child!),
+        child: WithAppHeader(
+          animateStripe: widget.animateStripe,
+          child: child!,
+        ),
       ),
       home: Builder(
         builder: (context) => StartScreen(
           now: widget.now,
+          openUrl: widget.openUrl,
           onChosen: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SolveScreen(

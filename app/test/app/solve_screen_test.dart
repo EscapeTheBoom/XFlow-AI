@@ -10,6 +10,7 @@ import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/solve_screen.dart';
 import 'package:xflow_ai/src/app/strings.dart';
+import 'package:xflow_ai/src/app/symbols.dart';
 import 'package:xflow_ai/src/solver/solver.dart' show ForcedSolution;
 
 final _photo = Uint8List.fromList([9, 8, 7]);
@@ -105,6 +106,17 @@ void main() {
     expect(find.byKey(_shutter), findsOneWidget);
   });
 
+  testWidgets('Vorschau oben und unten je 10 % kürzer', (tester) async {
+    await _pump(tester, FakeCamera());
+    final area = tester.getSize(find.byKey(const Key('camera-area'))).height;
+    final frame = tester.getSize(find.byKey(const Key('camera-frame'))).height;
+    expect(frame, closeTo(area * 0.8, 1));
+    expect(
+      tester.getCenter(find.byKey(const Key('camera-frame'))).dy,
+      closeTo(tester.getCenter(find.byKey(const Key('camera-area'))).dy, 1),
+    );
+  });
+
   testWidgets('Kamerazugriff verweigert: Hinweis, kein Auslöser', (
     tester,
   ) async {
@@ -112,13 +124,13 @@ void main() {
       tester,
       FakeCamera(startError: const CameraStartException(denied: true)),
     );
-    expect(find.text(Strings.cameraDenied), findsOneWidget);
+    expect(find.byIcon(AppSymbols.cameraDenied), findsOneWidget);
     expect(find.byKey(_shutter), findsNothing);
   });
 
   testWidgets('andere Kamerafehler: allgemeiner Hinweis', (tester) async {
     await _pump(tester, FakeCamera(startError: StateError('kaputt')));
-    expect(find.text(Strings.cameraUnavailable), findsOneWidget);
+    expect(find.byIcon(AppSymbols.cameraUnavailable), findsOneWidget);
     expect(find.byKey(_shutter), findsNothing);
   });
 
@@ -151,7 +163,6 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text(Strings.solution), findsOneWidget);
     expect(find.byKey(const Key('fake-preview')), findsNothing);
     final board = tester.widget<BoardView>(find.byType(BoardView));
     expect(board.solution, _solution);
@@ -239,19 +250,27 @@ void main() {
     expect(find.byType(BoardView), findsNothing);
   });
 
-  for (final (name, analysis, text) in [
+  for (final (name, analysis, symbol) in [
     (
       'Rahmen nicht gefunden',
       () => const BoardNotFound(),
-      Strings.boardNotFound,
+      AppSymbols.boardNotFound,
     ),
-    ('keine Lösung', () => const NoSolutionFound(), Strings.noSolution),
-    ('Foto unlesbar', () => const PhotoUnreadable(), Strings.photoUnreadable),
+    ('keine Lösung', () => const NoSolutionFound(), AppSymbols.noSolution),
+    (
+      'Foto unlesbar',
+      () => const PhotoUnreadable(),
+      AppSymbols.photoUnreadable,
+    ),
   ]) {
-    testWidgets('Fehler „$name“: Hinweis und Neues Foto', (tester) async {
+    testWidgets('Fehler „$name“: Symbol und Neues Foto', (tester) async {
       await _pump(tester, FakeCamera(), analyze: (_) async => analysis());
       await _shoot(tester);
-      expect(find.text(text), findsOneWidget);
+      expect(find.byIcon(symbol), findsOneWidget);
+      expect(
+        tester.widget<Icon>(find.byIcon(symbol)).size,
+        greaterThanOrEqualTo(160),
+      );
       expect(find.byType(BoardView), findsNothing);
       await tester.tap(find.byKey(_retake));
       await tester.pump();
@@ -271,7 +290,7 @@ void main() {
     );
     await _shoot(tester);
     expect(analyzed, isFalse);
-    expect(find.text(Strings.photoUnreadable), findsOneWidget);
+    expect(find.byIcon(AppSymbols.photoUnreadable), findsOneWidget);
     expect(find.byKey(_retake), findsOneWidget);
   });
 
@@ -298,9 +317,10 @@ void main() {
         find.descendant(of: retake, matching: find.byIcon(Icons.auto_awesome)),
         findsOneWidget,
       );
+      // Ohne „+“.
       expect(
         find.descendant(of: retake, matching: find.byIcon(Icons.add)),
-        findsOneWidget,
+        findsNothing,
       );
       // Keine Beschriftung mehr, nur noch Tooltip.
       expect(find.text(Strings.retake), findsNothing);
@@ -433,15 +453,17 @@ void main() {
       expect(board.solution, given);
       expect(board.jokers, isEmpty);
       expect(find.byKey(badge), findsOneWidget);
-      expect(find.text(Strings.invalid), findsOneWidget);
+      expect(find.byIcon(AppSymbols.invalid), findsOneWidget);
+      expect(find.text(Strings.invalid), findsNothing);
       expect(find.byKey(_retake), findsOneWidget);
     }
 
     testWidgets('OPUS: Vorgaben, Rest schwarz, rotes UNGÜLTIG', (tester) async {
       await show(tester, none, model: AiModel.opus);
       expectInvalid(tester);
-      final text = tester.widget<Text>(find.text(Strings.invalid));
-      expect(text.style!.color, Colors.red);
+      final icon = tester.widget<Icon>(find.byIcon(AppSymbols.invalid));
+      expect(icon.color, Colors.red);
+      expect(icon.size, greaterThanOrEqualTo(80));
     });
 
     testWidgets('GROK: erzwungene Lösung mit Joker, kein UNGÜLTIG', (
@@ -455,7 +477,6 @@ void main() {
       expect(board.given, given);
       expect(board.colors, _palette);
       expect(find.byKey(badge), findsNothing);
-      expect(find.text(Strings.solution), findsOneWidget);
     });
 
     testWidgets('GROK ohne erzwungene Lösung (falsche Form): UNGÜLTIG', (
@@ -519,14 +540,11 @@ void main() {
       expect(board.jokers, isEmpty);
       expect(board.darkenGiven, isFalse);
       expect(find.byKey(const Key('valid-badge')), findsOneWidget);
-      expect(find.text(Strings.solvable), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.text(Strings.solvable)).style!.color,
-        Colors.green,
-      );
+      final icon = tester.widget<Icon>(find.byIcon(AppSymbols.solvable));
+      expect(icon.color, Colors.green);
+      expect(icon.size, greaterThanOrEqualTo(80));
+      expect(find.text(Strings.solvable), findsNothing);
       expect(find.byKey(const Key('invalid-badge')), findsNothing);
-      expect(find.text(Strings.solution), findsNothing);
-      expect(find.text(Strings.result), findsOneWidget);
     });
 
     testWidgets('komplett ausgefüllt und richtig: KORREKT', (tester) async {
@@ -535,8 +553,8 @@ void main() {
         const Solved(given: full, solution: full, palette: _palette),
       );
       expect(board.solution, full);
-      expect(find.text(Strings.correct), findsOneWidget);
-      expect(find.text(Strings.solvable), findsNothing);
+      expect(find.byIcon(AppSymbols.correct), findsOneWidget);
+      expect(find.byIcon(AppSymbols.solvable), findsNothing);
       expect(find.byKey(const Key('valid-badge')), findsOneWidget);
     });
 
@@ -547,7 +565,7 @@ void main() {
       );
       expect(board.solution, fullWrong);
       expect(find.byKey(const Key('invalid-badge')), findsOneWidget);
-      expect(find.text(Strings.invalid), findsOneWidget);
+      expect(find.byIcon(AppSymbols.invalid), findsOneWidget);
       expect(find.byKey(const Key('valid-badge')), findsNothing);
     });
 
@@ -561,7 +579,7 @@ void main() {
       await _shoot(tester);
       final board = tester.widget<BoardView>(find.byType(BoardView));
       expect(board.solution, _given);
-      expect(find.text(Strings.solvable), findsOneWidget);
+      expect(find.byIcon(AppSymbols.solvable), findsOneWidget);
     });
   });
 }

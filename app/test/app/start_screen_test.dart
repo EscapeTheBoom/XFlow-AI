@@ -7,6 +7,7 @@ import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/strings.dart';
+import 'package:xflow_ai/src/app/symbols.dart';
 
 class _Camera implements PhotoCamera {
   @override
@@ -31,6 +32,7 @@ void main() {
     selection = ModelSelection(store);
     await tester.pumpWidget(
       XFlowApp(
+        animateStripe: false,
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
         modelSelection: selection,
@@ -45,7 +47,7 @@ void main() {
     await tester.tap(find.text(AiModel.opus.label));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('opus-password')), input);
-    await tester.tap(find.text(Strings.passwordOk));
+    await tester.tap(find.byIcon(AppSymbols.confirm));
     await tester.pumpAndSettle();
   }
 
@@ -119,7 +121,7 @@ void main() {
     await enterPassword(tester, '14708');
     expect(find.byTooltip(Strings.shutter), findsNothing);
     expect(find.byKey(const Key('start-title')), findsOneWidget);
-    expect(find.text(Strings.wrongPassword), findsOneWidget);
+    expect(find.byKey(const Key('wrong-password')), findsOneWidget);
     expect(selection.value, isNull);
     expect(await store.load(), isNull);
   });
@@ -128,10 +130,10 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text(AiModel.opus.label));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.passwordCancel));
+    await tester.tap(find.byIcon(AppSymbols.back));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('start-title')), findsOneWidget);
-    expect(find.text(Strings.wrongPassword), findsNothing);
+    expect(find.byKey(const Key('wrong-password')), findsNothing);
     expect(selection.value, isNull);
   });
 

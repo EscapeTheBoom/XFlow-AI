@@ -1,4 +1,5 @@
-/// Alle Texte der Oberfläche (Tests importieren sie, statt sie zu wiederholen).
+/// Texte der App. Sichtbar sind nur Titel, Modellnamen und Footer; der Rest
+/// dient als Tooltip bzw. Screenreader-Beschriftung der Symbole.
 abstract final class Strings {
   static const appTitle = 'X:Flow AI';
   static const shutter = 'Foto aufnehmen';
@@ -20,4 +21,5 @@ abstract final class Strings {
   static const passwordOk = 'OK';
   static const passwordCancel = 'Abbrechen';
   static const wrongPassword = 'Falsches Passwort.';
+  static const footer = 'X:Flow AI by Michael Cramer | www.x-flow.info';
 }
