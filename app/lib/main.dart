@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'src/app/ai_model.dart';
@@ -12,7 +13,13 @@ import 'src/app/solve_screen.dart';
 import 'src/app/start_screen.dart';
 import 'src/app/strings.dart';
 
+/// Die App läuft nur im Hochformat.
+Future<void> lockPortrait() =>
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  lockPortrait();
   AppTheme.registerFontLicense();
   runApp(
     XFlowApp(

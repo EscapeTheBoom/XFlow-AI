@@ -176,10 +176,10 @@ class _SolveScreenState extends State<SolveScreen> {
       padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
       child: SizedBox.expand(
         key: const Key('camera-area'),
-        // Oben und unten je 10 % kürzer als der verfügbare Platz.
+        // Quadratisch wie das Brett, so groß wie möglich.
         child: Center(
-          child: FractionallySizedBox(
-            heightFactor: 0.8,
+          child: AspectRatio(
+            aspectRatio: 1,
             child: ClipRRect(
               key: const Key('camera-frame'),
               borderRadius: BorderRadius.circular(28),
@@ -188,7 +188,7 @@ class _SolveScreenState extends State<SolveScreen> {
                 children: [
                   ColoredBox(
                     color: AppTheme.surface,
-                    child: Center(child: widget.camera.preview()),
+                    child: widget.camera.preview(),
                   ),
                   const IgnorePointer(child: _Viewfinder()),
                   if (busy)

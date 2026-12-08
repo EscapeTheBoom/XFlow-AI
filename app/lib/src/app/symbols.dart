@@ -6,6 +6,7 @@ abstract final class AppSymbols {
   static const confirm = Icons.check_rounded;
   static const back = Icons.arrow_back_rounded;
   static const lock = Icons.lock_rounded;
+  static const delete = Icons.backspace_outlined;
 
   static const solvable = Icons.check_circle_rounded;
   static const correct = Icons.verified_rounded;
