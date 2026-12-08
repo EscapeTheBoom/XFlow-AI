@@ -121,7 +121,13 @@ void main() {
   testWidgets('sprachunabhängig: nur Titel, Modelle und Footer als Text', (
     tester,
   ) async {
-    const allowed = {Strings.appTitle, Strings.footer, 'GROK 4.3', 'OPUS 5.5'};
+    final allowed = {
+      for (var d = 0; d <= 9; d++) '$d',
+      Strings.appTitle,
+      Strings.footer,
+      'GROK 4.3',
+      'OPUS 5.5',
+    };
     Iterable<String?> texts() =>
         find.byType(Text).evaluate().map((e) => (e.widget as Text).data);
     await _pumpApp(tester);

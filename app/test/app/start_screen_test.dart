@@ -46,8 +46,11 @@ void main() {
   Future<void> enterPassword(WidgetTester tester, String input) async {
     await tester.tap(find.text(AiModel.opus.label));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('opus-password')), input);
-    await tester.tap(find.byIcon(AppSymbols.confirm));
+    for (final digit in input.split('')) {
+      await tester.tap(find.byKey(Key('pin-$digit')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('password-ok')));
     await tester.pumpAndSettle();
   }
 
@@ -88,16 +91,65 @@ void main() {
     expect(await store.load(), AiModel.grok);
   });
 
-  testWidgets('OPUS fragt ein numerisches Passwort ab', (tester) async {
-    await pumpApp(tester);
-    await tester.tap(find.text(AiModel.opus.label));
-    await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(
-      find.byKey(const Key('opus-password')),
-    );
-    expect(field.keyboardType, TextInputType.number);
-    expect(field.obscureText, isTrue);
-    expect(field.inputFormatters, contains(isA<FilteringTextInputFormatter>()));
+  group('PIN-Feld', () {
+    Future<void> open(WidgetTester tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.text(AiModel.opus.label));
+      await tester.pumpAndSettle();
+    }
+
+    int filled(WidgetTester tester) =>
+        find.byKey(const Key('pin-dot-filled')).evaluate().length;
+
+    testWidgets('eigenes Ziffernfeld statt Systemtastatur', (tester) async {
+      await open(tester);
+      // Kein Textfeld: Im Browser auf dem iPhone käme sonst keine Tastatur.
+      expect(find.byType(TextField), findsNothing);
+      for (var d = 0; d <= 9; d++) {
+        expect(find.byKey(Key('pin-$d')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('password-ok')), findsOneWidget);
+      expect(find.byKey(const Key('password-back')), findsOneWidget);
+    });
+
+    testWidgets('Ziffern erscheinen nur als Punkte', (tester) async {
+      await open(tester);
+      expect(filled(tester), 0);
+      await tester.tap(find.byKey(const Key('pin-1')));
+      await tester.tap(find.byKey(const Key('pin-4')));
+      await tester.pump();
+      expect(filled(tester), 2);
+      await tester.tap(find.byKey(const Key('pin-delete')));
+      await tester.pump();
+      expect(filled(tester), 1);
+    });
+
+    testWidgets('höchstens fünf Ziffern', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 7; i++) {
+        await tester.tap(find.byKey(const Key('pin-1')));
+      }
+      await tester.pump();
+      expect(filled(tester), 5);
+    });
+
+    testWidgets('Hardware-Tastatur funktioniert auch', (tester) async {
+      await pumpApp(tester, now: DateTime(2026, 12, 7, 22, 15));
+      await tester.tap(find.text(AiModel.opus.label));
+      await tester.pumpAndSettle();
+      for (final key in [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.digit7,
+        LogicalKeyboardKey.digit0,
+        LogicalKeyboardKey.digit7,
+        LogicalKeyboardKey.enter,
+      ]) {
+        await tester.sendKeyEvent(key);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(Strings.shutter), findsOneWidget);
+    });
   });
 
   testWidgets('OPUS mit richtigem Passwort führt zur Kamera', (tester) async {
