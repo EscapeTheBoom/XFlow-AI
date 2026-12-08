@@ -90,6 +90,14 @@ Analysis analyzePhoto(Uint8List bytes) {
   };
 }
 
-/// [analyzePhoto] in einem eigenen Isolate, damit die Oberfläche flüssig bleibt.
+/// Läuft die App im Browser? Dort gibt es keine Isolates.
+const isWeb = bool.fromEnvironment('dart.library.js_interop');
+
+/// Führt [task] in einem eigenen Isolate aus, damit die Oberfläche flüssig
+/// bleibt. Im Browser ([onWeb]) direkt, weil `Isolate.run` dort fehlt.
+Future<T> runInBackground<T>(T Function() task, {bool onWeb = isWeb}) async =>
+    onWeb ? task() : Isolate.run(task);
+
+/// [analyzePhoto] im Hintergrund (siehe [runInBackground]).
 Future<Analysis> analyzeInBackground(Uint8List bytes) =>
-    Isolate.run(() => analyzePhoto(bytes));
+    runInBackground(() => analyzePhoto(bytes));
