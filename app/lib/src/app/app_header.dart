@@ -20,28 +20,28 @@ class AppHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Text(
               Strings.appTitle,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 color: AppTheme.bone,
-                fontSize: 18,
-                letterSpacing: 4,
+                fontSize: 26,
+                letterSpacing: 5,
               ),
             ),
           ),
-          Row(
-            children: [
-              for (final color in AppTheme.brandStripe)
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    color: color.withValues(alpha: 0.85),
-                  ),
-                ),
-            ],
+          SizedBox(
+            key: const Key('header-stripe'),
+            height: 3,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final color in AppTheme.brandStripe)
+                  Expanded(child: ColoredBox(color: color)),
+              ],
+            ),
           ),
         ],
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'src/app/ai_model.dart';
 import 'src/app/analysis.dart';
@@ -31,6 +32,7 @@ class XFlowApp extends StatefulWidget {
     required this.modelSelection,
     required this.paletteStore,
     this.now = DateTime.now,
+    this.openUrl = _openInBrowser,
   });
 
   final PhotoCamera camera;
@@ -40,6 +42,13 @@ class XFlowApp extends StatefulWidget {
 
   /// Uhr für das OPUS-Passwort (in Tests fest).
   final DateTime Function() now;
+
+  /// Öffnet einen Link (Footer); in Tests ersetzt.
+  final Future<void> Function(Uri) openUrl;
+
+  static Future<void> _openInBrowser(Uri uri) async {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   State<XFlowApp> createState() => _XFlowAppState();
@@ -65,6 +74,7 @@ class _XFlowAppState extends State<XFlowApp> {
       home: Builder(
         builder: (context) => StartScreen(
           now: widget.now,
+          openUrl: widget.openUrl,
           onChosen: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SolveScreen(

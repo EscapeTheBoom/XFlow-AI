@@ -10,6 +10,7 @@ import 'capture_state.dart';
 import 'palette_memory.dart';
 import 'photo_camera.dart';
 import 'strings.dart';
+import 'symbols.dart';
 import '../solver/solver.dart' show Grid;
 import '../vision/color.dart' show RgbColor;
 
@@ -122,9 +123,13 @@ class _SolveScreenState extends State<SolveScreen> {
                   Starting() => const Center(
                     child: CircularProgressIndicator(),
                   ),
-                  CameraUnavailable(:final denied) => _message(
-                    denied ? Strings.cameraDenied : Strings.cameraUnavailable,
-                  ),
+                  CameraUnavailable(:final denied) =>
+                    denied
+                        ? _symbol(AppSymbols.cameraDenied, Strings.cameraDenied)
+                        : _symbol(
+                            AppSymbols.cameraUnavailable,
+                            Strings.cameraUnavailable,
+                          ),
                   Live() => _camera(busy: false),
                   Busy() => _camera(busy: true),
                   ShowingResult(analysis: final Solved solved)
@@ -166,52 +171,46 @@ class _SolveScreenState extends State<SolveScreen> {
     icon: const Icon(Icons.home),
   );
 
-  Widget _camera({required bool busy}) => Column(
-    children: [
-      Expanded(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(
-                  color: AppTheme.surface,
-                  child: Center(child: widget.camera.preview()),
-                ),
-                const IgnorePointer(child: _Viewfinder()),
-                if (busy)
-                  ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
-              ],
+  Widget _camera({required bool busy}) => _withAction(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: AppTheme.surface,
+              child: Center(child: widget.camera.preview()),
             ),
-          ),
+            const IgnorePointer(child: _Viewfinder()),
+            if (busy) ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
+          ],
         ),
       ),
-      const SizedBox(height: 16),
-      Text(
-        Strings.aimHint.toUpperCase(),
-        style: const TextStyle(
-          color: AppTheme.muted,
-          fontSize: 13,
-          letterSpacing: 3,
-        ),
+    ),
+    _RoundAction(
+      busy: busy,
+      button: FloatingActionButton.large(
+        key: const Key('shutter'),
+        tooltip: Strings.shutter,
+        backgroundColor: AppTheme.bone,
+        foregroundColor: AppTheme.ink,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: const CircleBorder(),
+        onPressed: _shoot,
       ),
+    ),
+  );
+
+  /// Inhalt oben, runder Knopf unten – auf allen Screens an derselben Stelle.
+  Widget _withAction(Widget content, Widget action) => Column(
+    children: [
+      Expanded(child: content),
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-        child: _RoundAction(
-          busy: busy,
-          button: FloatingActionButton.large(
-            key: const Key('shutter'),
-            tooltip: Strings.shutter,
-            backgroundColor: AppTheme.bone,
-            foregroundColor: AppTheme.ink,
-            elevation: 0,
-            highlightElevation: 0,
-            shape: const CircleBorder(),
-            onPressed: _shoot,
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+        child: action,
       ),
     ],
   );
@@ -226,7 +225,6 @@ class _SolveScreenState extends State<SolveScreen> {
     Grid solution, {
     Set<(int, int)> jokers = const {},
   }) => _board(
-    Strings.solution,
     BoardView(
       given: given,
       solution: solution,
@@ -242,51 +240,34 @@ class _SolveScreenState extends State<SolveScreen> {
   Widget _verdict(Grid given, {required bool valid}) {
     final full = given.every((row) => row.every((v) => v != null));
     return _board(
-      Strings.result,
       BoardView(given: given, solution: given, colors: _colors),
       badge: valid
           ? _badge(
               const Key('valid-badge'),
               full ? Strings.correct : Strings.solvable,
               Colors.green,
-              Icons.check_circle,
+              full ? AppSymbols.correct : AppSymbols.solvable,
             )
           : _badge(
               const Key('invalid-badge'),
               Strings.invalid,
               Colors.red,
-              Icons.block,
+              AppSymbols.invalid,
             ),
     );
   }
 
-  Widget _board(String title, Widget board, {Widget? badge}) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-    child: Column(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppTheme.bone,
-            fontSize: 30,
-            letterSpacing: 6,
-          ),
+  Widget _board(Widget board, {Widget? badge}) => _withAction(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(24, 72, 24, 0),
+      child: Center(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [_tray(board), ?badge],
         ),
-        const SizedBox(height: 8),
-        const BrandStripe(width: 56, height: 3),
-        const SizedBox(height: 28),
-        Expanded(
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [_tray(board), ?badge],
-            ),
-          ),
-        ),
-        const SizedBox(height: 28),
-        _retakeButton(),
-      ],
+      ),
     ),
+    _retakeButton(),
   );
 
   /// Dunkle Schale um das Brett, angelehnt an den Rahmen des echten Spiels.
@@ -307,74 +288,42 @@ class _SolveScreenState extends State<SolveScreen> {
     child: board,
   );
 
-  /// Leicht schräges Siegel über dem Brett.
-  Widget _badge(Key key, String text, Color color, IconData icon) =>
-      Transform.rotate(
-        key: key,
-        angle: -0.2,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
-          decoration: BoxDecoration(
-            color: AppTheme.ink.withValues(alpha: 0.92),
-            border: Border.all(color: color, width: 3),
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 24),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 36),
-              const SizedBox(width: 10),
-              Text(
-                text,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 36,
-                  height: 1.1,
-                  letterSpacing: 4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+  /// Großes Symbol als Siegel über dem Brett; [label] nur für Screenreader.
+  Widget _badge(Key key, String label, Color color, IconData icon) => Container(
+    key: key,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: AppTheme.ink,
+      boxShadow: [
+        BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 40),
+        const BoxShadow(color: Color(0xAA000000), blurRadius: 12),
+      ],
+    ),
+    child: Icon(icon, color: color, size: 128, semanticLabel: label),
+  );
 
-  Widget _error(Analysis analysis) => _message(switch (analysis) {
-    BoardNotFound() => Strings.boardNotFound,
-    NoSolutionFound() => Strings.noSolution,
-    PhotoUnreadable() || Solved() => Strings.photoUnreadable,
-  }, withRetake: true);
+  Widget _error(Analysis analysis) => _withAction(switch (analysis) {
+    BoardNotFound() => _symbol(AppSymbols.boardNotFound, Strings.boardNotFound),
+    NoSolutionFound() => _symbol(AppSymbols.noSolution, Strings.noSolution),
+    PhotoUnreadable() ||
+    Solved() => _symbol(AppSymbols.photoUnreadable, Strings.photoUnreadable),
+  }, _retakeButton());
 
-  Widget _message(String text, {bool withRetake = false}) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.center_focus_weak, color: AppTheme.muted, size: 40),
-          const SizedBox(height: 16),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppTheme.bone,
-                fontSize: 22,
-                height: 1.3,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          if (withRetake) ...[const SizedBox(height: 32), _retakeButton()],
-        ],
+  /// Großes Symbol statt Hinweistext; [label] nur für Screenreader.
+  Widget _symbol(IconData icon, String label) => Center(
+    child: Container(
+      width: 168,
+      height: 168,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppTheme.surface,
+        border: Border.all(color: AppTheme.outline),
       ),
+      child: Icon(icon, color: AppTheme.muted, size: 88, semanticLabel: label),
     ),
   );
 
-  /// KI-Symbol mit „+“: neues Foto für eine neue Auswertung.
+  /// KI-Symbol: neues Foto für eine neue Auswertung.
   Widget _retakeButton() => _RoundAction(
     button: FloatingActionButton.large(
       key: const Key('retake'),
@@ -386,17 +335,7 @@ class _SolveScreenState extends State<SolveScreen> {
       highlightElevation: 0,
       shape: const CircleBorder(),
       onPressed: () => _dispatch(const Retake()),
-      child: const Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Icon(Icons.auto_awesome),
-          Positioned(
-            right: -10,
-            bottom: -8,
-            child: Icon(Icons.add, size: 20, weight: 700),
-          ),
-        ],
-      ),
+      child: const Icon(Icons.auto_awesome),
     ),
   );
 }

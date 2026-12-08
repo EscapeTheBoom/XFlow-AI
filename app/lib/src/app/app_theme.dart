@@ -167,7 +167,7 @@ class AppBackdrop extends StatelessWidget {
 
 /// Vier kurze Balken in den Spielfarben.
 class BrandStripe extends StatelessWidget {
-  const BrandStripe({super.key, this.width = 96, this.height = 4});
+  const BrandStripe({super.key, this.width = 96, this.height = 3});
 
   final double width;
   final double height;

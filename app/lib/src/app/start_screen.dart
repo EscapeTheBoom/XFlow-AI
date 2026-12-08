@@ -3,15 +3,24 @@ import 'package:flutter/services.dart';
 
 import 'ai_model.dart';
 import 'app_theme.dart';
+import 'symbols.dart';
 import 'strings.dart';
 
 /// Großer Titel und Wahl zwischen GROK (direkt) und OPUS (mit Passwort).
 class StartScreen extends StatelessWidget {
-  const StartScreen({super.key, required this.onChosen, required this.now});
+  const StartScreen({
+    super.key,
+    required this.onChosen,
+    required this.now,
+    required this.openUrl,
+  });
+
+  static final footerLink = Uri.parse('https://www.x-flow.info');
 
   /// Wird nach gültiger Wahl aufgerufen (Modell ist dann schon gespeichert).
   final VoidCallback onChosen;
   final DateTime Function() now;
+  final Future<void> Function(Uri) openUrl;
 
   Future<void> _choose(BuildContext context, AiModel model) async {
     if (model == AiModel.opus) {
@@ -21,8 +30,18 @@ class StartScreen extends StatelessWidget {
       );
       if (input == null || !context.mounted) return;
       if (!isOpusPassword(input, now())) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(Strings.wrongPassword)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            width: 120,
+            content: Icon(
+              AppSymbols.lock,
+              key: Key('wrong-password'),
+              color: Colors.red,
+              size: 32,
+              semanticLabel: Strings.wrongPassword,
+            ),
+          ),
+        );
         return;
       }
     }
@@ -48,16 +67,6 @@ class StartScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            Strings.tagline.toUpperCase(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppTheme.muted,
-                              fontSize: 13,
-                              letterSpacing: 4,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
                           const Text(
                             Strings.appTitle,
                             key: Key('start-title'),
@@ -86,16 +95,23 @@ class StartScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
+              InkWell(
                 key: const Key('start-footer'),
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: Text(
-                  Strings.footer,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppTheme.bone.withValues(alpha: 0.38),
-                    fontSize: 12,
-                    letterSpacing: 0.8,
+                onTap: () => openUrl(footerLink),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      child: Text(
+                        Strings.footer,
+                        style: TextStyle(
+                          color: AppTheme.bone.withValues(alpha: 0.45),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -119,7 +135,6 @@ class _ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = model == AiModel.grok;
     final fg = primary ? AppTheme.ink : AppTheme.bone;
-    final hintColor = primary ? const Color(0xFF55585E) : AppTheme.muted;
     return Material(
       color: primary ? AppTheme.bone : AppTheme.surface,
       shape: RoundedRectangleBorder(
@@ -132,7 +147,7 @@ class _ModelCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 20, 18),
+          padding: const EdgeInsets.fromLTRB(24, 22, 20, 22),
           child: Row(
             children: [
               Expanded(
@@ -143,18 +158,9 @@ class _ModelCard extends StatelessWidget {
                       model.label,
                       style: TextStyle(
                         color: fg,
-                        fontSize: 28,
+                        fontSize: 32,
                         height: 1.1,
                         letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      primary ? Strings.grokHint : Strings.opusHint,
-                      style: TextStyle(
-                        color: hintColor,
-                        fontSize: 14,
-                        letterSpacing: 0.8,
                       ),
                     ),
                   ],
@@ -168,7 +174,7 @@ class _ModelCard extends StatelessWidget {
                   color: primary ? AppTheme.ink : AppTheme.surfaceHigh,
                 ),
                 child: Icon(
-                  primary ? Icons.arrow_forward : Icons.lock_outline,
+                  primary ? Icons.arrow_forward_rounded : AppSymbols.lock,
                   color: primary ? AppTheme.bone : AppTheme.muted,
                   size: 22,
                 ),
@@ -201,8 +207,13 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    icon: const Icon(Icons.lock_outline, color: AppTheme.muted),
-    title: const Text(Strings.passwordTitle),
+    icon: const Icon(
+      AppSymbols.lock,
+      color: AppTheme.bone,
+      size: 48,
+      semanticLabel: Strings.passwordTitle,
+    ),
+    actionsAlignment: MainAxisAlignment.spaceBetween,
     actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
     content: TextField(
       key: const Key('opus-password'),
@@ -217,11 +228,26 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       onSubmitted: (_) => _submit(),
     ),
     actions: [
-      TextButton(
+      IconButton(
+        key: const Key('password-back'),
+        tooltip: Strings.passwordCancel,
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text(Strings.passwordCancel),
+        color: AppTheme.muted,
+        iconSize: 28,
+        icon: const Icon(AppSymbols.back),
       ),
-      FilledButton(onPressed: _submit, child: const Text(Strings.passwordOk)),
+      IconButton.filled(
+        key: const Key('password-ok'),
+        tooltip: Strings.passwordOk,
+        onPressed: _submit,
+        style: IconButton.styleFrom(
+          backgroundColor: AppTheme.bone,
+          foregroundColor: AppTheme.ink,
+          fixedSize: const Size.square(56),
+        ),
+        iconSize: 30,
+        icon: const Icon(AppSymbols.confirm),
+      ),
     ],
   );
 }

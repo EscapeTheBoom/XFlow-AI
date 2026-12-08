@@ -120,16 +120,9 @@ void main() {
   testWidgets('sprachunabhängig: nur Titel, Modelle und Footer als Text', (
     tester,
   ) async {
-    const allowed = {
-      Strings.appTitle,
-      Strings.footer,
-      'GROK 4.3',
-      'OPUS 5.5',
-    };
-    Iterable<String?> texts() => find
-        .byType(Text)
-        .evaluate()
-        .map((e) => (e.widget as Text).data);
+    const allowed = {Strings.appTitle, Strings.footer, 'GROK 4.3', 'OPUS 5.5'};
+    Iterable<String?> texts() =>
+        find.byType(Text).evaluate().map((e) => (e.widget as Text).data);
     await _pumpApp(tester);
     expect(texts().toSet().difference(allowed), isEmpty);
     await tester.tap(find.text(AiModel.opus.label));
