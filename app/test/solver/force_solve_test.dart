@@ -8,7 +8,12 @@ import 'package:xflow_ai/src/solver/solver.dart';
 /// - alle anderen Vorgaben bleiben, die Lösung ist ein gültiges Sudoku,
 /// - keine zwei Joker grenzen waagrecht/senkrecht aneinander,
 /// - kein Nachbar eines Jokers hat dessen ursprüngliche Farbe.
-void expectForcedValid(Grid given, ForcedSolution forced) {
+void expectForcedValid(
+  Grid given,
+  ForcedSolution forced, {
+  bool allowOriginalNeighbour = false,
+  bool allowAdjacentJokers = false,
+}) {
   final sol = forced.solution;
   expect(isValidSolution(sol), isTrue, reason: 'Lösung ist kein Sudoku');
   for (final (r, c) in forced.jokers) {
@@ -26,11 +31,13 @@ void expectForcedValid(Grid given, ForcedSolution forced) {
     for (final (dr, dc) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
       final (nr, nc) = (r + dr, c + dc);
       if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+      if (allowAdjacentJokers) continue;
       expect(
         forced.jokers.contains((nr, nc)),
         isFalse,
         reason: 'Joker ($r,$c) und ($nr,$nc) grenzen aneinander',
       );
+      if (allowOriginalNeighbour || forced.jokers.contains((nr, nc))) continue;
       expect(
         sol[nr][nc],
         isNot(original),
@@ -79,16 +86,30 @@ void main() {
     expectForcedValid(given, forced);
   });
 
-  test('gleiche Farbe direkt nebeneinander: nicht erzwingbar', () {
-    // Einer der beiden roten Steine muss Joker werden, aber der andere
-    // grenzt dann mit der Originalfarbe Rot an ihn.
+  test('gleiche Farbe direkt nebeneinander: Originalfarbe am Nachbarn '
+      'wird erlaubt', () {
+    // Streng ginge es nicht: Einer der beiden roten Steine muss Joker
+    // werden, der andere grenzt dann mit Rot an ihn. Michael: dann lockern.
     const given = [
       [0, 0, null, null],
       [null, null, null, null],
       [null, null, null, null],
       [null, null, null, null],
     ];
-    expect(forceSolve(given), isNull);
+    final forced = forceSolve(given)!;
+    expect(forced.jokers, hasLength(1));
+    expectForcedValid(given, forced, allowOriginalNeighbour: true);
+  });
+
+  test('Lockerung nur, wenn es streng nicht geht', () {
+    // Streng lösbar mit einem Joker: Nachbarregel bleibt hart.
+    const given = [
+      [0, null, null, 0],
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null],
+    ];
+    expectForcedValid(given, forceSolve(given)!);
   });
 
   test('Joker meidet Nachbarn mit seiner Originalfarbe', () {
@@ -118,8 +139,8 @@ void main() {
     expectForcedValid(given, forced);
   });
 
-  test('unmöglich auch mit Jokern: null', () {
-    // Ganze erste Zeile Rot: drei Joker in einer Viererzeile müssten
+  test('als Letztes dürfen auch Joker nebeneinander liegen', () {
+    // Ganze erste Zeile Rot: drei Joker in einer Viererzeile müssen
     // nebeneinanderliegen.
     const given = [
       [0, 0, 0, 0],
@@ -127,7 +148,27 @@ void main() {
       [null, null, null, null],
       [null, null, null, null],
     ];
-    expect(forceSolve(given), isNull);
+    final forced = forceSolve(given)!;
+    expect(forced.jokers, hasLength(3));
+    expectForcedValid(
+      given,
+      forced,
+      allowOriginalNeighbour: true,
+      allowAdjacentJokers: true,
+    );
+  });
+
+  test('jedes Brett ist erzwingbar, auch voll belegt', () {
+    final rng = Random(7);
+    for (var i = 0; i < 50; i++) {
+      final given = [
+        for (var r = 0; r < size; r++)
+          [for (var c = 0; c < size; c++) rng.nextInt(size)],
+      ];
+      final forced = forceSolve(given);
+      expect(forced, isNotNull, reason: '$given');
+      expect(isValidSolution(forced!.solution), isTrue);
+    }
   });
 
   test('falsche Form: null', () {
@@ -150,10 +191,14 @@ void main() {
               rng.nextInt(16) < 6 ? rng.nextInt(size) : null,
           ],
       ];
-      final forced = forceSolve(given);
-      if (forced == null) continue;
+      final forced = forceSolve(given)!;
       if (forced.jokers.isNotEmpty) forcedCount++;
-      expectForcedValid(given, forced);
+      expectForcedValid(
+        given,
+        forced,
+        allowOriginalNeighbour: true,
+        allowAdjacentJokers: true,
+      );
       // Ohne Joker lösbar <=> normaler Solver findet eine Lösung.
       final plain = solve(given);
       expect(

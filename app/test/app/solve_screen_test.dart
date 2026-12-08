@@ -344,7 +344,9 @@ void main() {
       expect(find.text(Strings.solution), findsOneWidget);
     });
 
-    testWidgets('GROK, aber nicht erzwingbar: UNGÜLTIG', (tester) async {
+    testWidgets('GROK ohne erzwungene Lösung (falsche Form): UNGÜLTIG', (
+      tester,
+    ) async {
       await show(
         tester,
         const NoSolutionFound(given: given, palette: _palette),
