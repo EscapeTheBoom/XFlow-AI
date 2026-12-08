@@ -151,4 +151,45 @@ void main() {
     // Joker sind fotografierte Felder und behalten ihre Markierung.
     expect(find.byKey(const Key('given-0-0')), findsOneWidget);
   });
+
+  testWidgets('abgedunkelte Vorgaben: 70 % Schwarz, keine Punkte', (
+    tester,
+  ) async {
+    const jokers = {(0, 0)};
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BoardView(
+            given: _given,
+            solution: _solution,
+            colors: _colors,
+            jokers: jokers,
+            darkenGiven: true,
+          ),
+        ),
+      ),
+    );
+    Color dark((int, int, int) rgb) => Color.fromARGB(
+      255,
+      (rgb.$1 * 0.3).round(),
+      (rgb.$2 * 0.3).round(),
+      (rgb.$3 * 0.3).round(),
+    );
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        expect(find.byKey(Key('given-$r-$c')), findsNothing);
+        final base = jokers.contains((r, c))
+            ? jokerColor(_colors)
+            : _colors[_solution[r][c]];
+        final (red, green, blue) = base;
+        expect(
+          colorOf(tester, r, c),
+          _given[r][c] == null
+              ? Color.fromARGB(255, red, green, blue)
+              : dark(base),
+          reason: '($r,$c)',
+        );
+      }
+    }
+  });
 }

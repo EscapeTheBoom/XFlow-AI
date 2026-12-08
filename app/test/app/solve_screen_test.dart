@@ -122,7 +122,7 @@ void main() {
     expect(find.byKey(_shutter), findsNothing);
   });
 
-  testWidgets('Auslöser: Foto geht an die Auswertung, Lösung erscheint', (
+  testWidgets('GROK: Foto geht an die Auswertung, Lösung erscheint', (
     tester,
   ) async {
     final pending = Completer<Analysis>();
@@ -131,6 +131,7 @@ void main() {
     await _pump(
       tester,
       camera,
+      model: AiModel.grok,
       analyze: (bytes) {
         received = bytes;
         return pending.future;
@@ -155,6 +156,8 @@ void main() {
     final board = tester.widget<BoardView>(find.byType(BoardView));
     expect(board.solution, _solution);
     expect(board.given, _given);
+    // GROK: fotografierte Felder abgedunkelt statt weißer Punkte.
+    expect(board.darkenGiven, isTrue);
     expect(find.byKey(_retake), findsOneWidget);
   });
 
@@ -179,6 +182,7 @@ void main() {
         FakeCamera(),
         store: store,
         now: now,
+        model: AiModel.grok,
         analyze: (_) async =>
             Solved(given: given3, solution: _solution, palette: palette),
       );
@@ -447,6 +451,7 @@ void main() {
       final board = tester.widget<BoardView>(find.byType(BoardView));
       expect(board.solution, forced.solution);
       expect(board.jokers, forced.jokers);
+      expect(board.darkenGiven, isTrue);
       expect(board.given, given);
       expect(board.colors, _palette);
       expect(find.byKey(badge), findsNothing);
@@ -480,6 +485,83 @@ void main() {
       );
       await _shoot(tester);
       expect(await store.loadForDay(_today), _palette);
+    });
+  });
+
+  group('OPUS prüft nur, zeigt keine Lösung', () {
+    // Vollständig fotografiert, korrekt.
+    const full = _solution;
+    // Vollständig fotografiert, aber zwei Felder vertauscht.
+    const fullWrong = [
+      [1, 0, 2, 3],
+      [2, 3, 0, 1],
+      [1, 0, 3, 2],
+      [3, 2, 1, 0],
+    ];
+
+    Future<BoardView> check(WidgetTester tester, Analysis analysis) async {
+      await _pump(
+        tester,
+        FakeCamera(),
+        model: AiModel.opus,
+        analyze: (_) async => analysis,
+      );
+      await _shoot(tester);
+      return tester.widget<BoardView>(find.byType(BoardView));
+    }
+
+    testWidgets('lösbar: nur Vorgaben, grünes LÖSBAR', (tester) async {
+      final board = await check(
+        tester,
+        const Solved(given: _given, solution: _solution, palette: _palette),
+      );
+      expect(board.solution, _given);
+      expect(board.jokers, isEmpty);
+      expect(board.darkenGiven, isFalse);
+      expect(find.byKey(const Key('valid-badge')), findsOneWidget);
+      expect(find.text(Strings.solvable), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(Strings.solvable)).style!.color,
+        Colors.green,
+      );
+      expect(find.byKey(const Key('invalid-badge')), findsNothing);
+      expect(find.text(Strings.solution), findsNothing);
+      expect(find.text(Strings.result), findsOneWidget);
+    });
+
+    testWidgets('komplett ausgefüllt und richtig: KORREKT', (tester) async {
+      final board = await check(
+        tester,
+        const Solved(given: full, solution: full, palette: _palette),
+      );
+      expect(board.solution, full);
+      expect(find.text(Strings.correct), findsOneWidget);
+      expect(find.text(Strings.solvable), findsNothing);
+      expect(find.byKey(const Key('valid-badge')), findsOneWidget);
+    });
+
+    testWidgets('komplett ausgefüllt und falsch: UNGÜLTIG', (tester) async {
+      final board = await check(
+        tester,
+        const NoSolutionFound(given: fullWrong, palette: _palette),
+      );
+      expect(board.solution, fullWrong);
+      expect(find.byKey(const Key('invalid-badge')), findsOneWidget);
+      expect(find.text(Strings.invalid), findsOneWidget);
+      expect(find.byKey(const Key('valid-badge')), findsNothing);
+    });
+
+    testWidgets('ohne Modellwahl wie OPUS: keine Lösung', (tester) async {
+      await _pump(
+        tester,
+        FakeCamera(),
+        analyze: (_) async =>
+            const Solved(given: _given, solution: _solution, palette: _palette),
+      );
+      await _shoot(tester);
+      final board = tester.widget<BoardView>(find.byType(BoardView));
+      expect(board.solution, _given);
+      expect(find.text(Strings.solvable), findsOneWidget);
     });
   });
 }
