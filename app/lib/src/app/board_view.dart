@@ -14,6 +14,7 @@ class BoardView extends StatelessWidget {
     required this.solution,
     required this.colors,
     this.jokers = const {},
+    this.darkenGiven = false,
   });
 
   final Grid given;
@@ -23,6 +24,10 @@ class BoardView extends StatelessWidget {
 
   /// Umgefärbte Vorgaben (GROK).
   final Set<(int, int)> jokers;
+
+  /// Vorgaben mit 70 % Schwarz abdunkeln statt mit weißem Punkt markieren
+  /// (GROK).
+  final bool darkenGiven;
 
   /// Anzeigefarbe je Farbwert; `null` = unbekannt.
   final List<RgbColor?> colors;
@@ -74,18 +79,21 @@ class BoardView extends StatelessWidget {
         ),
       );
     }
-    final rgb = jokers.contains((r, c))
+    final isGiven = given[r][c] != null;
+    final dark = darkenGiven && isGiven;
+    var rgb = jokers.contains((r, c))
         ? jokerColor(colors)
         : value < colors.length
         ? colors[value]
         : null;
+    if (dark && rgb != null) rgb = _darken(rgb);
     return Container(
       key: Key('cell-$r-$c'),
       width: side,
       height: side,
       decoration: BoxDecoration(
         color: rgb == null
-            ? Colors.white
+            ? (dark ? _darkWhite : Colors.white)
             : Color.fromARGB(255, rgb.$1, rgb.$2, rgb.$3),
         borderRadius: BorderRadius.circular(side * 0.18),
       ),
@@ -100,7 +108,7 @@ class BoardView extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             )
-          : given[r][c] == null
+          : !isGiven || dark
           ? null
           : Container(
               key: Key('given-$r-$c'),
@@ -113,4 +121,9 @@ class BoardView extends StatelessWidget {
             ),
     );
   }
+
+  static const _darkWhite = Color.fromARGB(255, 77, 77, 77);
+
+  static RgbColor _darken(RgbColor c) =>
+      ((c.$1 * 0.3).round(), (c.$2 * 0.3).round(), (c.$3 * 0.3).round());
 }

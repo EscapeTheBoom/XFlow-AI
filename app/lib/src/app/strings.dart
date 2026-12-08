@@ -7,6 +7,8 @@ abstract final class Strings {
   static const solution = 'Lösung';
   static const result = 'Ergebnis';
   static const invalid = 'UNGÜLTIG';
+  static const solvable = 'LÖSBAR';
+  static const correct = 'KORREKT';
   static const boardNotFound =
       'Kein Spielfeld erkannt. Bitte das ganze Brett ins Bild nehmen.';
   static const noSolution = 'Keine Lösung gefunden. Bitte neu aufnehmen.';

@@ -123,9 +123,12 @@ class _SolveScreenState extends State<SolveScreen> {
                 ),
                 Live() => _camera(busy: false),
                 Busy() => _camera(busy: true),
-                ShowingResult(analysis: final Solved solved) => _solution(
+                ShowingResult(analysis: final Solved solved)
+                    when _model(context) == AiModel.grok =>
+                  _solution(solved.given, solved.solution),
+                ShowingResult(analysis: final Solved solved) => _verdict(
                   solved.given,
-                  solved.solution,
+                  valid: true,
                 ),
                 ShowingResult(
                   analysis: NoSolutionFound(:final given?, :final forced),
@@ -133,7 +136,7 @@ class _SolveScreenState extends State<SolveScreen> {
                     when forced != null && _model(context) == AiModel.grok =>
                   _solution(given, forced.solution, jokers: forced.jokers),
                 ShowingResult(analysis: NoSolutionFound(:final given?)) =>
-                  _invalid(given),
+                  _verdict(given, valid: false),
                 ShowingResult(:final analysis) => _error(analysis),
               },
             ),
@@ -187,33 +190,57 @@ class _SolveScreenState extends State<SolveScreen> {
   AiModel _model(BuildContext context) =>
       ModelScope.maybeOf(context)?.value ?? AiModel.opus;
 
+  /// GROK: Lösung, fotografierte Felder abgedunkelt.
   Widget _solution(
     Grid given,
     Grid solution, {
     Set<(int, int)> jokers = const {},
-    bool invalid = false,
-  }) => Padding(
+  }) => _board(
+    Strings.solution,
+    BoardView(
+      given: given,
+      solution: solution,
+      colors: _colors,
+      jokers: jokers,
+      darkenGiven: true,
+    ),
+  );
+
+  /// OPUS (und GROK, wenn nichts erzwingbar ist): nur die Vorgaben, leere
+  /// Felder schwarz, darüber das Urteil. [valid] heißt lösbar bzw. bei
+  /// vollem Brett korrekt.
+  Widget _verdict(Grid given, {required bool valid}) {
+    final full = given.every((row) => row.every((v) => v != null));
+    return _board(
+      Strings.result,
+      BoardView(given: given, solution: given, colors: _colors),
+      badge: valid
+          ? _badge(
+              const Key('valid-badge'),
+              full ? Strings.correct : Strings.solvable,
+              Colors.green,
+              Icons.check_circle,
+            )
+          : _badge(
+              const Key('invalid-badge'),
+              Strings.invalid,
+              Colors.red,
+              Icons.block,
+            ),
+    );
+  }
+
+  Widget _board(String title, Widget board, {Widget? badge}) => Padding(
     padding: const EdgeInsets.all(24),
     child: Column(
       children: [
-        Text(
-          invalid ? Strings.result : Strings.solution,
-          style: const TextStyle(color: Colors.white, fontSize: 24),
-        ),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 24)),
         const SizedBox(height: 24),
         Expanded(
           child: Center(
             child: Stack(
               alignment: Alignment.center,
-              children: [
-                BoardView(
-                  given: given,
-                  solution: solution,
-                  colors: _colors,
-                  jokers: jokers,
-                ),
-                if (invalid) _invalidBadge(),
-              ],
+              children: [board, ?badge],
             ),
           ),
         ),
@@ -223,38 +250,36 @@ class _SolveScreenState extends State<SolveScreen> {
     ),
   );
 
-  /// OPUS ohne Lösung: nur die Vorgaben, leere Felder schwarz.
-  Widget _invalid(Grid given) => _solution(given, given, invalid: true);
-
-  /// Rotes UNGÜLTIG-Siegel über dem Brett.
-  Widget _invalidBadge() => Transform.rotate(
-    key: const Key('invalid-badge'),
-    angle: -0.2,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.black87,
-        border: Border.all(color: Colors.red, width: 4),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.block, color: Colors.red, size: 36),
-          SizedBox(width: 10),
-          Text(
-            Strings.invalid,
-            style: TextStyle(
-              color: Colors.red,
-              fontSize: 32,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2,
-            ),
+  /// Leicht schräges Siegel über dem Brett.
+  Widget _badge(Key key, String text, Color color, IconData icon) =>
+      Transform.rotate(
+        key: key,
+        angle: -0.2,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.black87,
+            border: Border.all(color: color, width: 4),
+            borderRadius: BorderRadius.circular(10),
           ),
-        ],
-      ),
-    ),
-  );
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 36),
+              const SizedBox(width: 10),
+              Text(
+                text,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _error(Analysis analysis) => _message(switch (analysis) {
     BoardNotFound() => Strings.boardNotFound,
