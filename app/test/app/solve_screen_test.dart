@@ -324,9 +324,7 @@ void main() {
       expect(find.byKey(_retake), findsOneWidget);
     }
 
-    testWidgets('OPUS: Vorgaben, Rest schwarz, rotes UNGÜLTIG', (
-      tester,
-    ) async {
+    testWidgets('OPUS: Vorgaben, Rest schwarz, rotes UNGÜLTIG', (tester) async {
       await show(tester, none, model: AiModel.opus);
       expectInvalid(tester);
       final text = tester.widget<Text>(find.text(Strings.invalid));

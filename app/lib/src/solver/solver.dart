@@ -79,7 +79,14 @@ typedef _SearchResult = ({List<SolvedGrid> solutions, String? conflict});
 
 /// Sammelt Lösungen bis [limit]. Bitmasken je Zeile/Spalte/Box, Feldwahl
 /// nach MRV (wenigste Kandidaten zuerst). Erwartet eine geprüfte Form.
-_SearchResult _search(Grid grid, bool boxes, int? limit) {
+/// [forbidden] sperrt je Feld (Index `r * size + c`) zusätzliche Farben
+/// (Bitmaske), z. B. für die Nachbarregel von [forceSolve].
+_SearchResult _search(
+  Grid grid,
+  bool boxes,
+  int? limit, [
+  List<int>? forbidden,
+]) {
   final rowMask = List<int>.filled(size, 0);
   final colMask = List<int>.filled(size, 0);
   final boxMask = List<int>.filled(size, 0);
@@ -113,7 +120,10 @@ _SearchResult _search(Grid grid, bool boxes, int? limit) {
   final solutions = <SolvedGrid>[];
   int candidates(int r, int c) =>
       _all &
-      ~(rowMask[r] | colMask[c] | (boxes ? boxMask[_boxIndex(r, c)] : 0));
+      ~(rowMask[r] |
+          colMask[c] |
+          (boxes ? boxMask[_boxIndex(r, c)] : 0) |
+          (forbidden?[r * size + c] ?? 0));
 
   // Liefert true, sobald das Limit erreicht ist (Abbruch).
   bool recurse(int remaining) {
@@ -191,4 +201,80 @@ bool isValidSolution(Grid grid, {bool boxes = true}) {
   if (validateShape(grid) != null) return false;
   if (grid.any((row) => row.contains(null))) return false;
   return countSolutions(grid, boxes: boxes, limit: 1) == 1;
+}
+
+/// Erzwungene Lösung (GROK): einige Vorgaben werden zu Jokern, die im
+/// Grün-Blau-Ton angezeigt werden und im Sudoku für die fehlende Farbe
+/// stehen.
+final class ForcedSolution {
+  const ForcedSolution(this.solution, this.jokers);
+
+  /// Vollständige, gültige Lösung; auf Joker-Feldern die vertretene Farbe.
+  final SolvedGrid solution;
+
+  /// Umgefärbte Vorgaben (Zeile, Spalte). Leer, wenn das Rätsel lösbar ist.
+  final Set<(int, int)> jokers;
+}
+
+const _neighbours = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+
+/// Erzwingt eine Lösung, indem möglichst wenige Vorgaben zu Jokern werden.
+///
+/// Regeln: Joker nur auf vorgegebenen Feldern; keine zwei Joker grenzen
+/// waagrecht oder senkrecht aneinander; kein Nachbar eines Jokers hat
+/// dessen ursprüngliche Farbe. Unter gleich vielen Jokern gilt die erste
+/// gefundene Kombination (Felder zeilenweise geordnet) und deren erste
+/// Lösung. `null`, wenn es auch so nicht geht (oder die Form falsch ist).
+ForcedSolution? forceSolve(Grid grid, {bool boxes = true}) {
+  if (validateShape(grid) != null) return null;
+  final givens = <(int, int)>[
+    for (var r = 0; r < size; r++)
+      for (var c = 0; c < size; c++)
+        if (grid[r][c] != null) (r, c),
+  ];
+
+  ForcedSolution? attempt(List<(int, int)> jokers) {
+    final isJoker = List<bool>.filled(size * size, false);
+    for (final (r, c) in jokers) {
+      isJoker[r * size + c] = true;
+    }
+    final work = [for (final row in grid) List<int?>.of(row)];
+    final forbidden = List<int>.filled(size * size, 0);
+    for (final (r, c) in jokers) {
+      work[r][c] = null;
+    }
+    for (final (r, c) in jokers) {
+      final original = grid[r][c]!;
+      for (final (dr, dc) in _neighbours) {
+        final (nr, nc) = (r + dr, c + dc);
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+        if (isJoker[nr * size + nc]) return null;
+        final v = work[nr][nc];
+        if (v == original) return null;
+        if (v == null) forbidden[nr * size + nc] |= 1 << original;
+      }
+    }
+    final res = _search(work, boxes, 1, forbidden);
+    if (res.conflict != null || res.solutions.isEmpty) return null;
+    return ForcedSolution(res.solutions.first, jokers.toSet());
+  }
+
+  // Kombinationen in lexikografischer Reihenfolge, k = 0, 1, 2, …
+  for (var k = 0; k <= givens.length; k++) {
+    final idx = List<int>.generate(k, (i) => i);
+    while (true) {
+      final found = attempt([for (final i in idx) givens[i]]);
+      if (found != null) return found;
+      var i = k - 1;
+      while (i >= 0 && idx[i] == givens.length - k + i) {
+        i--;
+      }
+      if (i < 0) break;
+      idx[i]++;
+      for (var j = i + 1; j < k; j++) {
+        idx[j] = idx[j - 1] + 1;
+      }
+    }
+  }
+  return null;
 }

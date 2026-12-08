@@ -47,8 +47,20 @@ final class BoardNotFound extends Analysis {
 
 /// Brett erkannt, aber die Vorgaben haben keine Lösung (oder widersprechen
 /// sich, meist wegen einer falsch erkannten Farbe).
+///
+/// Was angezeigt wird, hängt von der KI-Wahl ab: OPUS zeigt die Vorgaben
+/// mit UNGÜLTIG, GROK die erzwungene Lösung [forced].
 final class NoSolutionFound extends Analysis {
-  const NoSolutionFound();
+  const NoSolutionFound({this.given, this.palette = const [], this.forced});
+
+  /// Erkannte Vorgaben; `null`, wenn kein Brett vorliegt (nur Hinweistext).
+  final Grid? given;
+
+  /// Erkannte Steinfarben wie bei [Solved.palette].
+  final List<RgbColor> palette;
+
+  /// Lösung mit möglichst wenigen Jokern; `null`, wenn nicht erzwingbar.
+  final ForcedSolution? forced;
 }
 
 /// Wertet ein Foto (JPEG/PNG-Bytes) aus.
@@ -70,7 +82,11 @@ Analysis analyzePhoto(Uint8List bytes) {
       solution: first,
       palette: palette,
     ),
-    NoSolution() || Invalid() => const NoSolutionFound(),
+    NoSolution() || Invalid() => NoSolutionFound(
+      given: given,
+      palette: palette,
+      forced: forceSolve(given),
+    ),
   };
 }
 

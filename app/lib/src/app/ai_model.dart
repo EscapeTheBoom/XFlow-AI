@@ -82,6 +82,9 @@ class ModelScope extends InheritedNotifier<ModelSelection> {
     required super.child,
   }) : super(notifier: selection);
 
-  static ModelSelection of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ModelScope>()!.notifier!;
+  static ModelSelection of(BuildContext context) => maybeOf(context)!;
+
+  /// `null` außerhalb eines [ModelScope].
+  static ModelSelection? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ModelScope>()?.notifier;
 }

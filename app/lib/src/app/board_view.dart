@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../solver/solver.dart' show Grid, SolvedGrid, size;
+import '../solver/solver.dart' show Grid, size;
 import '../vision/color.dart' show RgbColor;
+import 'joker_color.dart';
 
-/// Gelöstes 4x4-Brett. Vorgegebene Steine tragen einen Punkt; Felder einer
-/// unbekannten Farbe sind weiß mit grauem Fragezeichen.
+/// 4x4-Brett. Vorgegebene Steine tragen einen Punkt; Felder einer
+/// unbekannten Farbe sind weiß mit grauem Fragezeichen, leere Felder
+/// (`null` in [solution]) schwarz, Joker im Grün-Blau-Ton.
 class BoardView extends StatelessWidget {
   const BoardView({
     super.key,
     required this.given,
     required this.solution,
     required this.colors,
+    this.jokers = const {},
   });
 
   final Grid given;
-  final SolvedGrid solution;
+
+  /// Anzuzeigende Werte; `null` = leer (z. B. bei UNGÜLTIG).
+  final Grid solution;
+
+  /// Umgefärbte Vorgaben (GROK).
+  final Set<(int, int)> jokers;
 
   /// Anzeigefarbe je Farbwert; `null` = unbekannt.
   final List<RgbColor?> colors;
@@ -54,7 +62,23 @@ class BoardView extends StatelessWidget {
 
   Widget _cell(int r, int c, double side) {
     final value = solution[r][c];
-    final rgb = value < colors.length ? colors[value] : null;
+    if (value == null) {
+      return Container(
+        key: Key('cell-$r-$c'),
+        width: side,
+        height: side,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          border: Border.all(color: Colors.white24),
+          borderRadius: BorderRadius.circular(side * 0.18),
+        ),
+      );
+    }
+    final rgb = jokers.contains((r, c))
+        ? jokerColor(colors)
+        : value < colors.length
+        ? colors[value]
+        : null;
     return Container(
       key: Key('cell-$r-$c'),
       width: side,

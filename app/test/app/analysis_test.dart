@@ -83,14 +83,14 @@ void main() {
   });
 
   test('widersprüchliche Vorgaben -> NoSolutionFound', () {
-    // Zweimal Rot in der ersten Zeile.
-    final layout = _layoutOf(_uniqueGiven)..[0][1] = red;
+    // Zweimal Cyan in der letzten Spalte (nicht benachbart).
+    final layout = _layoutOf(_uniqueGiven)..[3][3] = cyan;
     final result = analyzePhoto(_png(renderPhoto(layout: layout).image));
     expect(result, isA<NoSolutionFound>());
     final none = result as NoSolutionFound;
     final given = [
       for (final row in _uniqueGiven) [...row],
-    ]..[0][1] = 0;
+    ]..[3][3] = 3;
     expect(none.given, given);
     expect(none.palette, hasLength(4));
     // Für GROK: erzwungene Lösung mit einem Joker liegt schon bereit.

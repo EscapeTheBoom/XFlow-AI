@@ -4,6 +4,8 @@ abstract final class Strings {
   static const shutter = 'Foto aufnehmen';
   static const retake = 'Neues Foto';
   static const solution = 'Lösung';
+  static const result = 'Ergebnis';
+  static const invalid = 'UNGÜLTIG';
   static const boardNotFound =
       'Kein Spielfeld erkannt. Bitte das ganze Brett ins Bild nehmen.';
   static const noSolution = 'Keine Lösung gefunden. Bitte neu aufnehmen.';

@@ -131,7 +131,12 @@ void main() {
   });
 
   test('falsche Form: null', () {
-    expect(forceSolve(const [[0]]), isNull);
+    expect(
+      forceSolve(const [
+        [0],
+      ]),
+      isNull,
+    );
   });
 
   test('Zufallsrätsel: Ergebnis hält immer alle Regeln ein', () {
