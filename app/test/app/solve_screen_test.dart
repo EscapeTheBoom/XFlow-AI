@@ -3,12 +3,14 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xflow_ai/src/app/ai_model.dart';
 import 'package:xflow_ai/src/app/analysis.dart';
 import 'package:xflow_ai/src/app/board_view.dart';
 import 'package:xflow_ai/src/app/palette_memory.dart';
 import 'package:xflow_ai/src/app/photo_camera.dart';
 import 'package:xflow_ai/src/app/solve_screen.dart';
 import 'package:xflow_ai/src/app/strings.dart';
+import 'package:xflow_ai/src/solver/solver.dart' show ForcedSolution;
 
 final _photo = Uint8List.fromList([9, 8, 7]);
 
@@ -71,17 +73,19 @@ Future<void> _pump(
   Analyzer? analyze,
   PaletteStore? store,
   DateTime? now,
+  AiModel? model,
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: SolveScreen(
-        camera: camera,
-        analyze: analyze ?? (_) async => const BoardNotFound(),
-        paletteStore: store ?? InMemoryPaletteStore(),
-        clock: () => now ?? _today,
-      ),
-    ),
+  Widget screen = SolveScreen(
+    camera: camera,
+    analyze: analyze ?? (_) async => const BoardNotFound(),
+    paletteStore: store ?? InMemoryPaletteStore(),
+    clock: () => now ?? _today,
   );
+  if (model != null) {
+    final selection = ModelSelection(InMemoryModelStore(model))..value = model;
+    screen = ModelScope(selection: selection, child: screen);
+  }
+  await tester.pumpWidget(MaterialApp(home: screen));
   await tester.pump();
   await tester.pump();
 }
@@ -271,5 +275,102 @@ void main() {
     await _pump(tester, camera);
     await tester.pumpWidget(const SizedBox());
     expect(camera.disposed, isTrue);
+  });
+
+  group('unlösbares Rätsel', () {
+    // Zweimal Rot in Zeile 0; erzwungen mit Joker auf (0,0).
+    const given = [
+      [0, null, 0, null],
+      [null, null, null, null],
+      [null, null, null, null],
+      [null, null, null, null],
+    ];
+    const forced = ForcedSolution(
+      [
+        [1, 2, 0, 3],
+        [3, 0, 1, 2],
+        [2, 1, 3, 0],
+        [0, 3, 2, 1],
+      ],
+      {(0, 0)},
+    );
+    const none = NoSolutionFound(
+      given: given,
+      palette: _palette,
+      forced: forced,
+    );
+    const badge = Key('invalid-badge');
+
+    Future<void> show(
+      WidgetTester tester,
+      NoSolutionFound analysis, {
+      AiModel? model,
+    }) async {
+      await _pump(
+        tester,
+        FakeCamera(),
+        model: model,
+        analyze: (_) async => analysis,
+      );
+      await _shoot(tester);
+    }
+
+    void expectInvalid(WidgetTester tester) {
+      final board = tester.widget<BoardView>(find.byType(BoardView));
+      expect(board.solution, given);
+      expect(board.jokers, isEmpty);
+      expect(find.byKey(badge), findsOneWidget);
+      expect(find.text(Strings.invalid), findsOneWidget);
+      expect(find.byKey(_retake), findsOneWidget);
+    }
+
+    testWidgets('OPUS: Vorgaben, Rest schwarz, rotes UNGÜLTIG', (
+      tester,
+    ) async {
+      await show(tester, none, model: AiModel.opus);
+      expectInvalid(tester);
+      final text = tester.widget<Text>(find.text(Strings.invalid));
+      expect(text.style!.color, Colors.red);
+    });
+
+    testWidgets('GROK: erzwungene Lösung mit Joker, kein UNGÜLTIG', (
+      tester,
+    ) async {
+      await show(tester, none, model: AiModel.grok);
+      final board = tester.widget<BoardView>(find.byType(BoardView));
+      expect(board.solution, forced.solution);
+      expect(board.jokers, forced.jokers);
+      expect(board.given, given);
+      expect(board.colors, _palette);
+      expect(find.byKey(badge), findsNothing);
+      expect(find.text(Strings.solution), findsOneWidget);
+    });
+
+    testWidgets('GROK, aber nicht erzwingbar: UNGÜLTIG', (tester) async {
+      await show(
+        tester,
+        const NoSolutionFound(given: given, palette: _palette),
+        model: AiModel.grok,
+      );
+      expectInvalid(tester);
+    });
+
+    testWidgets('ohne Modellwahl wie OPUS', (tester) async {
+      await show(tester, none);
+      expectInvalid(tester);
+    });
+
+    testWidgets('Farben werden auch hier gemerkt', (tester) async {
+      final store = InMemoryPaletteStore();
+      await _pump(
+        tester,
+        FakeCamera(),
+        store: store,
+        model: AiModel.grok,
+        analyze: (_) async => none,
+      );
+      await _shoot(tester);
+      expect(await store.loadForDay(_today), _palette);
+    });
   });
 }
