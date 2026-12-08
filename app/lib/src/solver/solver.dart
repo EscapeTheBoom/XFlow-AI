@@ -222,11 +222,24 @@ const _neighbours = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 ///
 /// Regeln: Joker nur auf vorgegebenen Feldern; keine zwei Joker grenzen
 /// waagrecht oder senkrecht aneinander; kein Nachbar eines Jokers hat
-/// dessen ursprüngliche Farbe. Unter gleich vielen Jokern gilt die erste
-/// gefundene Kombination (Felder zeilenweise geordnet) und deren erste
-/// Lösung. `null`, wenn es auch so nicht geht (oder die Form falsch ist).
+/// dessen ursprüngliche Farbe. Geht das nicht, wird zuerst die
+/// Originalfarben-Regel gelockert, danach auch die Joker-Nachbarschaft
+/// (Michael, 2026-12-08: GROK zeigt immer eine Lösung). Unter gleich vielen
+/// Jokern gilt die erste gefundene Kombination (Felder zeilenweise
+/// geordnet) und deren erste Lösung. `null` nur bei falscher Form.
 ForcedSolution? forceSolve(Grid grid, {bool boxes = true}) {
   if (validateShape(grid) != null) return null;
+  return _forceSolve(grid, boxes, originalRule: true, adjacencyRule: true) ??
+      _forceSolve(grid, boxes, originalRule: false, adjacencyRule: true) ??
+      _forceSolve(grid, boxes, originalRule: false, adjacencyRule: false);
+}
+
+ForcedSolution? _forceSolve(
+  Grid grid,
+  bool boxes, {
+  required bool originalRule,
+  required bool adjacencyRule,
+}) {
   final givens = <(int, int)>[
     for (var r = 0; r < size; r++)
       for (var c = 0; c < size; c++)
@@ -248,7 +261,11 @@ ForcedSolution? forceSolve(Grid grid, {bool boxes = true}) {
       for (final (dr, dc) in _neighbours) {
         final (nr, nc) = (r + dr, c + dc);
         if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
-        if (isJoker[nr * size + nc]) return null;
+        if (isJoker[nr * size + nc]) {
+          if (adjacencyRule) return null;
+          continue;
+        }
+        if (!originalRule) continue;
         final v = work[nr][nc];
         if (v == original) return null;
         if (v == null) forbidden[nr * size + nc] |= 1 << original;
