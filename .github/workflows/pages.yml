@@ -2,7 +2,7 @@ name: Web-App (GitHub Pages)
 
 # Baut die Flutter-App fürs Web. Auf PRs nur bauen (fängt Web-Brüche früh ab),
 # nach dem Merge in main zusätzlich nach GitHub Pages veröffentlichen:
-# https://escapetheboom.github.io/XFlow-AI/
+# https://ai.x-flow.info (eigene Domain, in Settings → Pages eingetragen)
 
 on:
   pull_request:
@@ -42,10 +42,11 @@ jobs:
 
       # --wasm: schneller, fällt in Browsern ohne WasmGC auf JavaScript zurück.
       # --no-web-resources-cdn: CanvasKit/Skwasm mit ausliefern statt von gstatic laden.
+      # --base-href /: die App liegt an der Wurzel von ai.x-flow.info.
       - name: Bauen
         run: >
           flutter build web --release --wasm --no-web-resources-cdn
-          --base-href /XFlow-AI/
+          --base-href /
 
       - uses: actions/upload-pages-artifact@v4
         with:
