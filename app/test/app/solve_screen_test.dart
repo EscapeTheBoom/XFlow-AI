@@ -282,8 +282,10 @@ void main() {
 
       final retake = find.byKey(_retake);
       expect(tester.getSize(retake), shutterSize);
-      expect(tester.widget<FloatingActionButton>(retake).shape,
-          const CircleBorder());
+      expect(
+        tester.widget<FloatingActionButton>(retake).shape,
+        const CircleBorder(),
+      );
       expect(
         find.descendant(of: retake, matching: find.byIcon(Icons.auto_awesome)),
         findsOneWidget,
@@ -336,8 +338,10 @@ void main() {
       await pumpPushed(tester, (_) async => const BoardNotFound());
       final home = find.byKey(_home);
       expect(home, findsOneWidget);
-      expect(find.descendant(of: home, matching: find.byIcon(Icons.home)),
-          findsOneWidget);
+      expect(
+        find.descendant(of: home, matching: find.byIcon(Icons.home)),
+        findsOneWidget,
+      );
       expect(find.byTooltip(Strings.home), findsOneWidget);
       final topLeft = tester.getTopLeft(home);
       expect(topLeft.dx, lessThan(40));
