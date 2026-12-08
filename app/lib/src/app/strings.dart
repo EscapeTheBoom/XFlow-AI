@@ -20,4 +20,9 @@ abstract final class Strings {
   static const passwordOk = 'OK';
   static const passwordCancel = 'Abbrechen';
   static const wrongPassword = 'Falsches Passwort.';
+  static const footer = 'X:Flow AI by Michael Cramer | www.x-flow.info';
+  static const tagline = 'Farb-Sudoku · 4 × 4';
+  static const grokHint = 'Foto aufnehmen und lösen';
+  static const opusHint = 'Nur prüfen · Passwort';
+  static const aimHint = 'Ganzes Brett in den Rahmen';
 }

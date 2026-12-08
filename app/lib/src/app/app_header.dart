@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'strings.dart';
 
-/// Permanenter Kopf über allen Bildschirmen.
+/// Permanenter Kopf über allen Bildschirmen: Schriftzug mit weiter Laufweite,
+/// darunter eine Haarlinie in den Spielfarben.
 class AppHeader extends StatelessWidget {
   const AppHeader({super.key});
 
@@ -12,17 +14,36 @@ class AppHeader extends StatelessWidget {
     return Container(
       key: const Key('app-header'),
       width: double.infinity,
-      color: Colors.black,
-      padding: EdgeInsets.fromLTRB(16, top + 10, 16, 10),
-      child: const Text(
-        Strings.appTitle,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-        ),
+      color: AppTheme.ink,
+      padding: EdgeInsets.only(top: top),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              Strings.appTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                color: AppTheme.bone,
+                fontSize: 18,
+                letterSpacing: 4,
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final color in AppTheme.brandStripe)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: color.withValues(alpha: 0.85),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -36,7 +57,7 @@ class WithAppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.black,
+    color: AppTheme.ink,
     child: Column(
       children: [
         const AppHeader(),

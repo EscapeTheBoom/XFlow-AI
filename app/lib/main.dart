@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'src/app/ai_model.dart';
 import 'src/app/analysis.dart';
 import 'src/app/app_header.dart';
+import 'src/app/app_theme.dart';
 import 'src/app/device_camera.dart';
 import 'src/app/palette_memory.dart';
 import 'src/app/photo_camera.dart';
@@ -11,6 +12,7 @@ import 'src/app/start_screen.dart';
 import 'src/app/strings.dart';
 
 void main() {
+  AppTheme.registerFontLicense();
   runApp(
     XFlowApp(
       camera: DeviceCamera(),
@@ -55,12 +57,7 @@ class _XFlowAppState extends State<XFlowApp> {
     return MaterialApp(
       title: Strings.appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF28C8E6),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: AppTheme.dark(),
       builder: (context, child) => ModelScope(
         selection: widget.modelSelection,
         child: WithAppHeader(child: child!),

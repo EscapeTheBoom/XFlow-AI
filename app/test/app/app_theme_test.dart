@@ -72,8 +72,10 @@ void main() {
     testWidgets('App nutzt das Theme, Header in Fjalla One', (tester) async {
       await _pumpApp(tester);
       final context = tester.element(find.byKey(const Key('start-title')));
-      expect(Theme.of(context).textTheme.bodyMedium!.fontFamily,
-          AppTheme.fontFamily);
+      expect(
+        Theme.of(context).textTheme.bodyMedium!.fontFamily,
+        AppTheme.fontFamily,
+      );
       final header = tester.widget<RichText>(
         find.descendant(
           of: find.byKey(const Key('app-header')),

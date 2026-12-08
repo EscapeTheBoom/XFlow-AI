@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'ai_model.dart';
 import 'analysis.dart';
+import 'app_theme.dart';
 import 'board_view.dart';
 import 'capture_state.dart';
 import 'palette_memory.dart';
@@ -111,37 +112,41 @@ class _SolveScreenState extends State<SolveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: switch (_state) {
-                Starting() => const Center(child: CircularProgressIndicator()),
-                CameraUnavailable(:final denied) => _message(
-                  denied ? Strings.cameraDenied : Strings.cameraUnavailable,
-                ),
-                Live() => _camera(busy: false),
-                Busy() => _camera(busy: true),
-                ShowingResult(analysis: final Solved solved)
-                    when _model(context) == AiModel.grok =>
-                  _solution(solved.given, solved.solution),
-                ShowingResult(analysis: final Solved solved) => _verdict(
-                  solved.given,
-                  valid: true,
-                ),
-                ShowingResult(
-                  analysis: NoSolutionFound(:final given?, :final forced),
-                )
-                    when forced != null && _model(context) == AiModel.grok =>
-                  _solution(given, forced.solution, jokers: forced.jokers),
-                ShowingResult(analysis: NoSolutionFound(:final given?)) =>
-                  _verdict(given, valid: false),
-                ShowingResult(:final analysis) => _error(analysis),
-              },
-            ),
-            Positioned(top: 4, left: 4, child: _homeButton()),
-          ],
+      backgroundColor: Colors.transparent,
+      body: AppBackdrop(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: switch (_state) {
+                  Starting() => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  CameraUnavailable(:final denied) => _message(
+                    denied ? Strings.cameraDenied : Strings.cameraUnavailable,
+                  ),
+                  Live() => _camera(busy: false),
+                  Busy() => _camera(busy: true),
+                  ShowingResult(analysis: final Solved solved)
+                      when _model(context) == AiModel.grok =>
+                    _solution(solved.given, solved.solution),
+                  ShowingResult(analysis: final Solved solved) => _verdict(
+                    solved.given,
+                    valid: true,
+                  ),
+                  ShowingResult(
+                    analysis: NoSolutionFound(:final given?, :final forced),
+                  )
+                      when forced != null && _model(context) == AiModel.grok =>
+                    _solution(given, forced.solution, jokers: forced.jokers),
+                  ShowingResult(analysis: NoSolutionFound(:final given?)) =>
+                    _verdict(given, valid: false),
+                  ShowingResult(:final analysis) => _error(analysis),
+                },
+              ),
+              Positioned(top: 12, left: 12, child: _homeButton()),
+            ],
+          ),
         ),
       ),
     );
@@ -151,36 +156,61 @@ class _SolveScreenState extends State<SolveScreen> {
   Widget _homeButton() => IconButton(
     key: const Key('home'),
     tooltip: Strings.home,
-    color: Colors.white,
-    style: IconButton.styleFrom(backgroundColor: Colors.black54),
+    color: AppTheme.bone,
+    style: IconButton.styleFrom(
+      backgroundColor: AppTheme.ink.withValues(alpha: 0.6),
+      fixedSize: const Size.square(48),
+      side: const BorderSide(color: AppTheme.outline),
+    ),
     onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
     icon: const Icon(Icons.home),
   );
 
-  /// Gleiche Form und Größe für Auslöser und Neues-Foto-Knopf.
-  static const _roundButtonSize = 76.0;
-
   Widget _camera({required bool busy}) => Column(
     children: [
-      Expanded(child: Center(child: widget.camera.preview())),
-      Padding(
-        padding: const EdgeInsets.all(24),
-        child: SizedBox.square(
-          dimension: _roundButtonSize,
-          child: busy
-              ? const Padding(
-                  padding: EdgeInsets.all(18),
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : FloatingActionButton.large(
-                  key: const Key('shutter'),
-                  tooltip: Strings.shutter,
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  shape: const CircleBorder(),
-                  onPressed: _shoot,
-                  child: const Icon(Icons.camera_alt),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(
+                  color: AppTheme.surface,
+                  child: Center(child: widget.camera.preview()),
                 ),
+                const IgnorePointer(child: _Viewfinder()),
+                if (busy)
+                  ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        Strings.aimHint.toUpperCase(),
+        style: const TextStyle(
+          color: AppTheme.muted,
+          fontSize: 13,
+          letterSpacing: 3,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        child: _RoundAction(
+          busy: busy,
+          button: FloatingActionButton.large(
+            key: const Key('shutter'),
+            tooltip: Strings.shutter,
+            backgroundColor: AppTheme.bone,
+            foregroundColor: AppTheme.ink,
+            elevation: 0,
+            highlightElevation: 0,
+            shape: const CircleBorder(),
+            onPressed: _shoot,
+          ),
         ),
       ),
     ],
@@ -231,23 +261,50 @@ class _SolveScreenState extends State<SolveScreen> {
   }
 
   Widget _board(String title, Widget board, {Widget? badge}) => Padding(
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
     child: Column(
       children: [
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 24)),
-        const SizedBox(height: 24),
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppTheme.bone,
+            fontSize: 30,
+            letterSpacing: 6,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const BrandStripe(width: 56, height: 3),
+        const SizedBox(height: 28),
         Expanded(
           child: Center(
             child: Stack(
               alignment: Alignment.center,
-              children: [board, ?badge],
+              children: [_tray(board), ?badge],
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
         _retakeButton(),
       ],
     ),
+  );
+
+  /// Dunkle Schale um das Brett, angelehnt an den Rahmen des echten Spiels.
+  Widget _tray(Widget board) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFF101215),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: AppTheme.outline),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x99000000),
+          blurRadius: 40,
+          offset: Offset(0, 18),
+        ),
+      ],
+    ),
+    child: board,
   );
 
   /// Leicht schräges Siegel über dem Brett.
@@ -256,11 +313,14 @@ class _SolveScreenState extends State<SolveScreen> {
         key: key,
         angle: -0.2,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
           decoration: BoxDecoration(
-            color: Colors.black87,
-            border: Border.all(color: color, width: 4),
-            borderRadius: BorderRadius.circular(10),
+            color: AppTheme.ink.withValues(alpha: 0.92),
+            border: Border.all(color: color, width: 3),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 24),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -271,9 +331,9 @@ class _SolveScreenState extends State<SolveScreen> {
                 text,
                 style: TextStyle(
                   color: color,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2,
+                  fontSize: 36,
+                  height: 1.1,
+                  letterSpacing: 4,
                 ),
               ),
             ],
@@ -293,26 +353,37 @@ class _SolveScreenState extends State<SolveScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 18),
+          const Icon(Icons.center_focus_weak, color: AppTheme.muted, size: 40),
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppTheme.bone,
+                fontSize: 22,
+                height: 1.3,
+                letterSpacing: 0.5,
+              ),
+            ),
           ),
-          if (withRetake) ...[const SizedBox(height: 24), _retakeButton()],
+          if (withRetake) ...[const SizedBox(height: 32), _retakeButton()],
         ],
       ),
     ),
   );
 
   /// KI-Symbol mit „+“: neues Foto für eine neue Auswertung.
-  Widget _retakeButton() => SizedBox.square(
-    dimension: _roundButtonSize,
-    child: FloatingActionButton.large(
+  Widget _retakeButton() => _RoundAction(
+    button: FloatingActionButton.large(
       key: const Key('retake'),
       heroTag: null,
       tooltip: Strings.retake,
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black,
+      backgroundColor: AppTheme.bone,
+      foregroundColor: AppTheme.ink,
+      elevation: 0,
+      highlightElevation: 0,
       shape: const CircleBorder(),
       onPressed: () => _dispatch(const Retake()),
       child: const Stack(
@@ -328,4 +399,87 @@ class _SolveScreenState extends State<SolveScreen> {
       ),
     ),
   );
+}
+
+/// Runder Knopf in einem Ring, wie ein Kamera-Auslöser. Auslöser und
+/// Neues-Foto-Knopf teilen Form und Größe. [busy] zeigt statt des Knopfes
+/// einen drehenden Ring.
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({required this.button, this.busy = false});
+
+  final Widget button;
+  final bool busy;
+
+  static const _size = 80.0;
+  static const _ring = 3.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: _size,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        if (busy)
+          const CircularProgressIndicator(
+            strokeWidth: _ring,
+            color: AppTheme.bone,
+          )
+        else ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.bone, width: _ring),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(_ring + 4), child: button),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Vier Eckwinkel als Zielhilfe über der Kameravorschau.
+class _Viewfinder extends StatelessWidget {
+  const _Viewfinder();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final side = constraints.biggest.shortestSide * 0.78;
+      return Center(
+        child: SizedBox.square(
+          dimension: side,
+          child: const CustomPaint(painter: _CornerPainter()),
+        ),
+      );
+    },
+  );
+}
+
+class _CornerPainter extends CustomPainter {
+  const _CornerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppTheme.bone.withValues(alpha: 0.85)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final l = size.shortestSide * 0.12;
+    final w = size.width, h = size.height;
+    for (final (x, y, dx, dy) in [
+      (0.0, 0.0, 1.0, 1.0),
+      (w, 0.0, -1.0, 1.0),
+      (0.0, h, 1.0, -1.0),
+      (w, h, -1.0, -1.0),
+    ]) {
+      canvas
+        ..drawLine(Offset(x, y), Offset(x + dx * l, y), paint)
+        ..drawLine(Offset(x, y), Offset(x, y + dy * l), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CornerPainter oldDelegate) => false;
 }
