@@ -2,12 +2,14 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'ai_model.dart';
 import 'analysis.dart';
 import 'board_view.dart';
 import 'capture_state.dart';
 import 'palette_memory.dart';
 import 'photo_camera.dart';
 import 'strings.dart';
+import '../solver/solver.dart' show Grid;
 import '../vision/color.dart' show RgbColor;
 
 typedef Analyzer = Future<Analysis> Function(Uint8List photo);
@@ -68,7 +70,12 @@ class _SolveScreenState extends State<SolveScreen> {
     try {
       final photo = await widget.camera.capture();
       analysis = await widget.analyze(photo);
-      if (analysis is Solved) _colors = await _rememberColors(analysis);
+      final palette = switch (analysis) {
+        Solved(:final palette) => palette,
+        NoSolutionFound(:final palette, given: _?) => palette,
+        _ => null,
+      };
+      if (palette != null) _colors = await _rememberColors(palette);
     } on Object {
       analysis = const PhotoUnreadable();
     }
@@ -78,7 +85,7 @@ class _SolveScreenState extends State<SolveScreen> {
   /// Ergänzt fehlende Farben aus dem letzten Scan von heute und merkt sich
   /// das Ergebnis für den nächsten Scan. Ein Fehler beim Speichern stört die
   /// Anzeige nicht.
-  Future<List<RgbColor?>> _rememberColors(Solved solved) async {
+  Future<List<RgbColor?>> _rememberColors(List<RgbColor> palette) async {
     final now = widget.clock();
     List<RgbColor?>? previous;
     try {
@@ -86,7 +93,7 @@ class _SolveScreenState extends State<SolveScreen> {
     } on Object {
       previous = null;
     }
-    final colors = completePalette(solved.palette, previous);
+    final colors = completePalette(palette, previous);
     try {
       await widget.paletteStore.save(colors, now);
     } on Object {
@@ -116,9 +123,20 @@ class _SolveScreenState extends State<SolveScreen> {
                 ),
                 Live() => _camera(busy: false),
                 Busy() => _camera(busy: true),
-                ShowingResult(analysis: final Solved solved) => _solution(
-                  solved,
+                ShowingResult(analysis: final Solved solved)
+                    when _model(context) == AiModel.grok =>
+                  _solution(solved.given, solved.solution),
+                ShowingResult(analysis: final Solved solved) => _verdict(
+                  solved.given,
+                  valid: true,
                 ),
+                ShowingResult(
+                  analysis: NoSolutionFound(:final given?, :final forced),
+                )
+                    when forced != null && _model(context) == AiModel.grok =>
+                  _solution(given, forced.solution, jokers: forced.jokers),
+                ShowingResult(analysis: NoSolutionFound(:final given?)) =>
+                  _verdict(given, valid: false),
                 ShowingResult(:final analysis) => _error(analysis),
               },
             ),
@@ -168,21 +186,61 @@ class _SolveScreenState extends State<SolveScreen> {
     ],
   );
 
-  Widget _solution(Solved solved) => Padding(
+  /// Gewählte KI; ohne Wahl streng wie OPUS.
+  AiModel _model(BuildContext context) =>
+      ModelScope.maybeOf(context)?.value ?? AiModel.opus;
+
+  /// GROK: Lösung, fotografierte Felder abgedunkelt.
+  Widget _solution(
+    Grid given,
+    Grid solution, {
+    Set<(int, int)> jokers = const {},
+  }) => _board(
+    Strings.solution,
+    BoardView(
+      given: given,
+      solution: solution,
+      colors: _colors,
+      jokers: jokers,
+      darkenGiven: true,
+    ),
+  );
+
+  /// OPUS (und GROK, wenn nichts erzwingbar ist): nur die Vorgaben, leere
+  /// Felder schwarz, darüber das Urteil. [valid] heißt lösbar bzw. bei
+  /// vollem Brett korrekt.
+  Widget _verdict(Grid given, {required bool valid}) {
+    final full = given.every((row) => row.every((v) => v != null));
+    return _board(
+      Strings.result,
+      BoardView(given: given, solution: given, colors: _colors),
+      badge: valid
+          ? _badge(
+              const Key('valid-badge'),
+              full ? Strings.correct : Strings.solvable,
+              Colors.green,
+              Icons.check_circle,
+            )
+          : _badge(
+              const Key('invalid-badge'),
+              Strings.invalid,
+              Colors.red,
+              Icons.block,
+            ),
+    );
+  }
+
+  Widget _board(String title, Widget board, {Widget? badge}) => Padding(
     padding: const EdgeInsets.all(24),
     child: Column(
       children: [
-        const Text(
-          Strings.solution,
-          style: TextStyle(color: Colors.white, fontSize: 24),
-        ),
+        Text(title, style: const TextStyle(color: Colors.white, fontSize: 24)),
         const SizedBox(height: 24),
         Expanded(
           child: Center(
-            child: BoardView(
-              given: solved.given,
-              solution: solved.solution,
-              colors: _colors,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [board, ?badge],
             ),
           ),
         ),
@@ -191,6 +249,37 @@ class _SolveScreenState extends State<SolveScreen> {
       ],
     ),
   );
+
+  /// Leicht schräges Siegel über dem Brett.
+  Widget _badge(Key key, String text, Color color, IconData icon) =>
+      Transform.rotate(
+        key: key,
+        angle: -0.2,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.black87,
+            border: Border.all(color: color, width: 4),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 36),
+              const SizedBox(width: 10),
+              Text(
+                text,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _error(Analysis analysis) => _message(switch (analysis) {
     BoardNotFound() => Strings.boardNotFound,
