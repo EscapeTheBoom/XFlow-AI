@@ -256,6 +256,10 @@ void main() {
       await _pump(tester, FakeCamera(), analyze: (_) async => analysis());
       await _shoot(tester);
       expect(find.byIcon(symbol), findsOneWidget);
+      expect(
+        tester.widget<Icon>(find.byIcon(symbol)).size,
+        greaterThanOrEqualTo(160),
+      );
       expect(find.byType(BoardView), findsNothing);
       await tester.tap(find.byKey(_retake));
       await tester.pump();

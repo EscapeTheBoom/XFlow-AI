@@ -30,6 +30,7 @@ void main() {
     final selection = ModelSelection(InMemoryModelStore(AiModel.opus));
     await tester.pumpWidget(
       XFlowApp(
+        animateStripe: false,
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
         modelSelection: selection,
@@ -47,6 +48,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       XFlowApp(
+        animateStripe: false,
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
         modelSelection: ModelSelection(InMemoryModelStore()),

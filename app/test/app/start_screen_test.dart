@@ -32,6 +32,7 @@ void main() {
     selection = ModelSelection(store);
     await tester.pumpWidget(
       XFlowApp(
+        animateStripe: false,
         camera: _Camera(),
         analyze: (_) async => const BoardNotFound(),
         modelSelection: selection,

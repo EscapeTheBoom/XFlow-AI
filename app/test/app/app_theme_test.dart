@@ -30,6 +30,7 @@ Future<void> _pumpApp(
 }) async {
   await tester.pumpWidget(
     XFlowApp(
+      animateStripe: false,
       openUrl: openUrl ?? (_) async {},
       camera: _Camera(),
       analyze: (_) async => const BoardNotFound(),
@@ -136,6 +137,53 @@ void main() {
     await tester.tap(find.byKey(const Key('shutter')));
     await tester.pumpAndSettle();
     expect(texts().toSet().difference(allowed), isEmpty, reason: 'Fehler');
+  });
+
+  group('laufende Farblinie', () {
+    double phase(WidgetTester tester) =>
+        (tester
+                    .widget<CustomPaint>(
+                      find.descendant(
+                        of: find.byKey(const Key('header-stripe')),
+                        matching: find.byType(CustomPaint),
+                      ),
+                    )
+                    .painter!
+                as StripePainter)
+            .phase;
+
+    Future<void> pumpAnimated(WidgetTester tester) async {
+      await tester.pumpWidget(
+        XFlowApp(
+          camera: _Camera(),
+          analyze: (_) async => const BoardNotFound(),
+          modelSelection: ModelSelection(InMemoryModelStore()),
+          paletteStore: InMemoryPaletteStore(),
+          openUrl: (_) async {},
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('wandert langsam und im Kreis', (tester) async {
+      await pumpAnimated(tester);
+      final start = phase(tester);
+      await tester.pump(const Duration(seconds: 1));
+      final later = phase(tester);
+      expect(later, isNot(start));
+      // Langsam: in einer Sekunde weniger als ein Viertel der Breite.
+      expect((later - start).abs(), lessThan(0.25));
+      await tester.pump(StripePainter.period - const Duration(seconds: 1));
+      expect(phase(tester), closeTo(start, 0.01));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('steht still, wenn abgeschaltet', (tester) async {
+      await _pumpApp(tester);
+      final start = phase(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(phase(tester), start);
+    });
   });
 
   testWidgets('Header größer, Farblinie 3 px', (tester) async {
