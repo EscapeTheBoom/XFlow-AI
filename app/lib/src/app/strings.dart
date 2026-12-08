@@ -3,6 +3,7 @@ abstract final class Strings {
   static const appTitle = 'X:Flow AI';
   static const shutter = 'Foto aufnehmen';
   static const retake = 'Neues Foto';
+  static const home = 'Startseite';
   static const solution = 'Lösung';
   static const result = 'Ergebnis';
   static const invalid = 'UNGÜLTIG';

@@ -113,28 +113,49 @@ class _SolveScreenState extends State<SolveScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
-        child: switch (_state) {
-          Starting() => const Center(child: CircularProgressIndicator()),
-          CameraUnavailable(:final denied) => _message(
-            denied ? Strings.cameraDenied : Strings.cameraUnavailable,
-          ),
-          Live() => _camera(busy: false),
-          Busy() => _camera(busy: true),
-          ShowingResult(analysis: final Solved solved) => _solution(
-            solved.given,
-            solved.solution,
-          ),
-          ShowingResult(analysis: NoSolutionFound(:final given?, :final forced))
-              when forced != null && _model(context) == AiModel.grok =>
-            _solution(given, forced.solution, jokers: forced.jokers),
-          ShowingResult(analysis: NoSolutionFound(:final given?)) => _invalid(
-            given,
-          ),
-          ShowingResult(:final analysis) => _error(analysis),
-        },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: switch (_state) {
+                Starting() => const Center(child: CircularProgressIndicator()),
+                CameraUnavailable(:final denied) => _message(
+                  denied ? Strings.cameraDenied : Strings.cameraUnavailable,
+                ),
+                Live() => _camera(busy: false),
+                Busy() => _camera(busy: true),
+                ShowingResult(analysis: final Solved solved) => _solution(
+                  solved.given,
+                  solved.solution,
+                ),
+                ShowingResult(
+                  analysis: NoSolutionFound(:final given?, :final forced),
+                )
+                    when forced != null && _model(context) == AiModel.grok =>
+                  _solution(given, forced.solution, jokers: forced.jokers),
+                ShowingResult(analysis: NoSolutionFound(:final given?)) =>
+                  _invalid(given),
+                ShowingResult(:final analysis) => _error(analysis),
+              },
+            ),
+            Positioned(top: 4, left: 4, child: _homeButton()),
+          ],
+        ),
       ),
     );
   }
+
+  /// Zurück zum Startscreen (der unterste Eintrag im Navigator).
+  Widget _homeButton() => IconButton(
+    key: const Key('home'),
+    tooltip: Strings.home,
+    color: Colors.white,
+    style: IconButton.styleFrom(backgroundColor: Colors.black54),
+    onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+    icon: const Icon(Icons.home),
+  );
+
+  /// Gleiche Form und Größe für Auslöser und Neues-Foto-Knopf.
+  static const _roundButtonSize = 76.0;
 
   Widget _camera({required bool busy}) => Column(
     children: [
@@ -142,7 +163,7 @@ class _SolveScreenState extends State<SolveScreen> {
       Padding(
         padding: const EdgeInsets.all(24),
         child: SizedBox.square(
-          dimension: 76,
+          dimension: _roundButtonSize,
           child: busy
               ? const Padding(
                   padding: EdgeInsets.all(18),
@@ -258,10 +279,28 @@ class _SolveScreenState extends State<SolveScreen> {
     ),
   );
 
-  Widget _retakeButton() => FilledButton.icon(
-    key: const Key('retake'),
-    onPressed: () => _dispatch(const Retake()),
-    icon: const Icon(Icons.camera_alt),
-    label: const Text(Strings.retake),
+  /// KI-Symbol mit „+“: neues Foto für eine neue Auswertung.
+  Widget _retakeButton() => SizedBox.square(
+    dimension: _roundButtonSize,
+    child: FloatingActionButton.large(
+      key: const Key('retake'),
+      heroTag: null,
+      tooltip: Strings.retake,
+      backgroundColor: Colors.white,
+      foregroundColor: Colors.black,
+      shape: const CircleBorder(),
+      onPressed: () => _dispatch(const Retake()),
+      child: const Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(Icons.auto_awesome),
+          Positioned(
+            right: -10,
+            bottom: -8,
+            child: Icon(Icons.add, size: 20, weight: 700),
+          ),
+        ],
+      ),
+    ),
   );
 }

@@ -64,6 +64,7 @@ const _palette = [_red, _orange, _lime, _cyan];
 
 const _shutter = Key('shutter');
 const _retake = Key('retake');
+const _home = Key('home');
 
 final _today = DateTime(2026, 12, 7, 18);
 
@@ -268,6 +269,114 @@ void main() {
     expect(analyzed, isFalse);
     expect(find.text(Strings.photoUnreadable), findsOneWidget);
     expect(find.byKey(_retake), findsOneWidget);
+  });
+
+  group('Neues-Foto-Knopf', () {
+    testWidgets('rund und so groß wie der Auslöser, KI-Symbol mit Plus', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeCamera(),
+        analyze: (_) async =>
+            const Solved(given: _given, solution: _solution, palette: _palette),
+      );
+      final shutterSize = tester.getSize(find.byKey(_shutter));
+      await _shoot(tester);
+
+      final retake = find.byKey(_retake);
+      expect(tester.getSize(retake), shutterSize);
+      expect(
+        tester.widget<FloatingActionButton>(retake).shape,
+        const CircleBorder(),
+      );
+      expect(
+        find.descendant(of: retake, matching: find.byIcon(Icons.auto_awesome)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: retake, matching: find.byIcon(Icons.add)),
+        findsOneWidget,
+      );
+      // Keine Beschriftung mehr, nur noch Tooltip.
+      expect(find.text(Strings.retake), findsNothing);
+      expect(find.byTooltip(Strings.retake), findsOneWidget);
+    });
+
+    testWidgets('auch bei Fehlern rund und gleich groß', (tester) async {
+      await _pump(tester, FakeCamera());
+      final shutterSize = tester.getSize(find.byKey(_shutter));
+      await _shoot(tester);
+      expect(tester.getSize(find.byKey(_retake)), shutterSize);
+    });
+  });
+
+  group('Home-Knopf', () {
+    Future<void> pumpPushed(WidgetTester tester, Analyzer analyze) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SolveScreen(
+                      camera: FakeCamera(),
+                      analyze: analyze,
+                      paletteStore: InMemoryPaletteStore(),
+                      clock: () => _today,
+                    ),
+                  ),
+                ),
+                child: const Text('Startscreen'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Startscreen'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('oben links, führt zurück zum Startscreen', (tester) async {
+      await pumpPushed(tester, (_) async => const BoardNotFound());
+      final home = find.byKey(_home);
+      expect(home, findsOneWidget);
+      expect(
+        find.descendant(of: home, matching: find.byIcon(Icons.home)),
+        findsOneWidget,
+      );
+      expect(find.byTooltip(Strings.home), findsOneWidget);
+      final topLeft = tester.getTopLeft(home);
+      expect(topLeft.dx, lessThan(40));
+      expect(topLeft.dy, lessThan(40));
+
+      await tester.tap(home);
+      await tester.pumpAndSettle();
+      expect(find.byType(SolveScreen), findsNothing);
+      expect(find.text('Startscreen'), findsOneWidget);
+    });
+
+    testWidgets('auch auf der Lösung sichtbar', (tester) async {
+      await pumpPushed(
+        tester,
+        (_) async =>
+            const Solved(given: _given, solution: _solution, palette: _palette),
+      );
+      await _shoot(tester);
+      expect(find.byType(BoardView), findsOneWidget);
+      await tester.tap(find.byKey(_home));
+      await tester.pumpAndSettle();
+      expect(find.text('Startscreen'), findsOneWidget);
+    });
+
+    testWidgets('auch wenn die Kamera fehlt', (tester) async {
+      await _pump(
+        tester,
+        FakeCamera(startError: const CameraStartException(denied: true)),
+      );
+      expect(find.byKey(_home), findsOneWidget);
+    });
   });
 
   testWidgets('Bildschirm schließen gibt die Kamera frei', (tester) async {

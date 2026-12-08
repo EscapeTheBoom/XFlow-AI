@@ -41,4 +41,26 @@ void main() {
     expect(find.byTooltip(Strings.shutter), findsNothing);
     expect(selection.value, AiModel.opus);
   });
+
+  testWidgets('Home auf dem Kamera-Screen führt zum Startscreen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      XFlowApp(
+        camera: _Camera(),
+        analyze: (_) async => const BoardNotFound(),
+        modelSelection: ModelSelection(InMemoryModelStore()),
+        paletteStore: InMemoryPaletteStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('model-grok')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(Strings.shutter), findsOneWidget);
+
+    await tester.tap(find.byTooltip(Strings.home));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(Strings.shutter), findsNothing);
+    expect(find.text(AiModel.grok.label), findsOneWidget);
+  });
 }
