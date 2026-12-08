@@ -174,18 +174,29 @@ class _SolveScreenState extends State<SolveScreen> {
   Widget _camera({required bool busy}) => _withAction(
     Padding(
       padding: const EdgeInsets.fromLTRB(12, 72, 12, 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(
-              color: AppTheme.surface,
-              child: Center(child: widget.camera.preview()),
+      child: SizedBox.expand(
+        key: const Key('camera-area'),
+        // Oben und unten je 10 % kürzer als der verfügbare Platz.
+        child: Center(
+          child: FractionallySizedBox(
+            heightFactor: 0.8,
+            child: ClipRRect(
+              key: const Key('camera-frame'),
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(
+                    color: AppTheme.surface,
+                    child: Center(child: widget.camera.preview()),
+                  ),
+                  const IgnorePointer(child: _Viewfinder()),
+                  if (busy)
+                    ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
+                ],
+              ),
             ),
-            const IgnorePointer(child: _Viewfinder()),
-            if (busy) ColoredBox(color: AppTheme.ink.withValues(alpha: 0.45)),
-          ],
+          ),
         ),
       ),
     ),
@@ -312,14 +323,14 @@ class _SolveScreenState extends State<SolveScreen> {
   /// Großes Symbol statt Hinweistext; [label] nur für Screenreader.
   Widget _symbol(IconData icon, String label) => Center(
     child: Container(
-      width: 168,
-      height: 168,
+      width: 260,
+      height: 260,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppTheme.surface,
         border: Border.all(color: AppTheme.outline),
       ),
-      child: Icon(icon, color: AppTheme.muted, size: 88, semanticLabel: label),
+      child: Icon(icon, color: AppTheme.muted, size: 168, semanticLabel: label),
     ),
   );
 

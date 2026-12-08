@@ -6,7 +6,9 @@ import 'strings.dart';
 /// Permanenter Kopf über allen Bildschirmen: Schriftzug mit weiter Laufweite,
 /// darunter eine Haarlinie in den Spielfarben.
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key});
+  const AppHeader({super.key, this.animateStripe = true});
+
+  final bool animateStripe;
 
   @override
   Widget build(BuildContext context) {
@@ -32,16 +34,9 @@ class AppHeader extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(
+          RunningStripe(
             key: const Key('header-stripe'),
-            height: 3,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final color in AppTheme.brandStripe)
-                  Expanded(child: ColoredBox(color: color)),
-              ],
-            ),
+            animate: animateStripe,
           ),
         ],
       ),
@@ -51,16 +46,21 @@ class AppHeader extends StatelessWidget {
 
 /// Setzt [AppHeader] über [child]; [child] bekommt keinen oberen Rand mehr.
 class WithAppHeader extends StatelessWidget {
-  const WithAppHeader({super.key, required this.child});
+  const WithAppHeader({
+    super.key,
+    required this.child,
+    this.animateStripe = true,
+  });
 
   final Widget child;
+  final bool animateStripe;
 
   @override
   Widget build(BuildContext context) => Material(
     color: AppTheme.ink,
     child: Column(
       children: [
-        const AppHeader(),
+        AppHeader(animateStripe: animateStripe),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,

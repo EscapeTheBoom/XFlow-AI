@@ -193,3 +193,89 @@ class BrandStripe extends StatelessWidget {
     ),
   );
 }
+
+/// Farblinie in den Spielfarben, die langsam und endlos nach rechts wandert.
+/// Steht still, wenn [animate] aus ist oder das System Bewegung reduziert.
+class RunningStripe extends StatefulWidget {
+  const RunningStripe({super.key, this.height = 3, this.animate = true});
+
+  final double height;
+  final bool animate;
+
+  @override
+  State<RunningStripe> createState() => _RunningStripeState();
+}
+
+class _RunningStripeState extends State<RunningStripe>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: StripePainter.period,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(RunningStripe oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    final run = widget.animate && !MediaQuery.disableAnimationsOf(context);
+    if (run && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!run && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: widget.height,
+    width: double.infinity,
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) =>
+          CustomPaint(painter: StripePainter(phase: _controller.value)),
+    ),
+  );
+}
+
+/// Malt die vier Farben als gleich breite Abschnitte, um [phase] (0–1 der
+/// Breite) verschoben und nahtlos umlaufend.
+class StripePainter extends CustomPainter {
+  const StripePainter({required this.phase});
+
+  /// Dauer eines vollen Umlaufs.
+  static const period = Duration(seconds: 12);
+
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = AppTheme.brandStripe;
+    final segment = size.width / colors.length;
+    final shift = phase * size.width;
+    final paint = Paint();
+    for (var k = 0; k < colors.length * 2; k++) {
+      final x = (k - colors.length) * segment + shift;
+      paint.color = colors[k % colors.length];
+      // +0.5 gegen Haarrisse zwischen den Abschnitten.
+      canvas.drawRect(Rect.fromLTWH(x, 0, segment + 0.5, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(StripePainter oldDelegate) => oldDelegate.phase != phase;
+}

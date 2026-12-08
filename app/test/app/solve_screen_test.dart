@@ -106,6 +106,17 @@ void main() {
     expect(find.byKey(_shutter), findsOneWidget);
   });
 
+  testWidgets('Vorschau oben und unten je 10 % kürzer', (tester) async {
+    await _pump(tester, FakeCamera());
+    final area = tester.getSize(find.byKey(const Key('camera-area'))).height;
+    final frame = tester.getSize(find.byKey(const Key('camera-frame'))).height;
+    expect(frame, closeTo(area * 0.8, 1));
+    expect(
+      tester.getCenter(find.byKey(const Key('camera-frame'))).dy,
+      closeTo(tester.getCenter(find.byKey(const Key('camera-area'))).dy, 1),
+    );
+  });
+
   testWidgets('Kamerazugriff verweigert: Hinweis, kein Auslöser', (
     tester,
   ) async {

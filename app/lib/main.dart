@@ -33,7 +33,11 @@ class XFlowApp extends StatefulWidget {
     required this.paletteStore,
     this.now = DateTime.now,
     this.openUrl = _openInBrowser,
+    this.animateStripe = true,
   });
+
+  /// Farblinie im Header laufen lassen (in Tests meist aus).
+  final bool animateStripe;
 
   final PhotoCamera camera;
   final Analyzer analyze;
@@ -69,7 +73,10 @@ class _XFlowAppState extends State<XFlowApp> {
       theme: AppTheme.dark(),
       builder: (context, child) => ModelScope(
         selection: widget.modelSelection,
-        child: WithAppHeader(child: child!),
+        child: WithAppHeader(
+          animateStripe: widget.animateStripe,
+          child: child!,
+        ),
       ),
       home: Builder(
         builder: (context) => StartScreen(
